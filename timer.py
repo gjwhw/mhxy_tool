@@ -4,6 +4,7 @@ import json
 import time
 import threading
 import ctypes
+import ctypes.wintypes
 import webview
 import keyboard
 from configparser import ConfigParser
@@ -90,7 +91,7 @@ class TimerApi:
 
     def set_always_on_top(self, top):
         window_pinned[self.idx] = top
-        _set_window_topmost(self.idx, top)
+        _win32_set_topmost(self.idx, top)
 
     def resize_window(self, width, height):
         if self.idx < len(windows) and windows[self.idx]:
@@ -174,20 +175,45 @@ class SettingsApi:
             settings_win.evaluate_js("showToast('已保存')")
 
 
-def _set_window_topmost(idx, top):
+def _patch_window(idx):
+    if idx >= len(windows) or windows[idx] is None:
+        return
+    win = windows[idx]
+    win.focus = True
+    try:
+        form = win.native
+        # 移除 on_activated 事件中的 WS_EX_NOACTIVATE 逻辑
+        form.Activated -= form.on_activated
+        # 移除已有的 WS_EX_NOACTIVATE 样式
+        hwnd = form.Handle.ToInt32()
+        ex_style = ctypes.windll.user32.GetWindowLongW(hwnd, -20)
+        ctypes.windll.user32.SetWindowLongW(hwnd, -20, ex_style & ~0x8000000)
+    except Exception:
+        pass
+
+
+def _win32_set_topmost(idx, top):
     if idx >= len(windows) or windows[idx] is None:
         return
     win = windows[idx]
     try:
-        hwnd = int(win.native.Handle)
-        SWP_NOMOVE = 0x0002
-        SWP_NOSIZE = 0x0001
-        HWND_TOPMOST = -1
-        HWND_NOTOPMOST = -2
-        target = HWND_TOPMOST if top else HWND_NOTOPMOST
-        ctypes.windll.user32.SetWindowPos(hwnd, target, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE)
+        form = win.native
+        if form.InvokeRequired:
+            import System
+            form.Invoke(System.Action(lambda: setattr(form, 'TopMost', top)))
+        else:
+            form.TopMost = top
     except Exception:
-        pass
+        try:
+            hwnd = form.Handle.ToInt64()
+            SWP_NOMOVE = 0x0002
+            SWP_NOSIZE = 0x0001
+            HWND_TOPMOST = -1
+            HWND_NOTOPMOST = -2
+            target = HWND_TOPMOST if top else HWND_NOTOPMOST
+            ctypes.windll.user32.SetWindowPos(hwnd, target, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE)
+        except Exception:
+            pass
 
 
 def on_hotkey(idx):
@@ -206,7 +232,7 @@ def on_hotkey(idx):
     win.evaluate_js("onHotkey()")
     if win.hidden:
         win.show()
-        _set_window_topmost(idx, window_pinned[idx])
+    _win32_set_topmost(idx, window_pinned[idx])
     ctypes.windll.user32.SetForegroundWindow(fg_win)
 
 
@@ -225,7 +251,7 @@ def create_all_windows():
             height=240,
             x=offset_x,
             y=100,
-            on_top=False,
+            on_top=True,
             frameless=True,
             easy_drag=True,
             hidden=True,
@@ -235,7 +261,7 @@ def create_all_windows():
         win.events.loaded += lambda i=idx: (
             windows[i].evaluate_js(f"setTheme('{current_theme}')"),
             windows[i].evaluate_js(f"initTimer('{timers[i]['name']}', {timers[i]['secs']}, '{timers[i].get('mode', 'countdown')}')"),
-            _set_window_topmost(i, True),
+            _patch_window(i),
         )
         windows[idx] = win
 
@@ -285,9 +311,10 @@ def toggle_theme():
 
 
 def show_all():
-    for w in windows:
+    for i, w in enumerate(windows):
         if w:
             w.show()
+            _win32_set_topmost(i, window_pinned[i] if i < len(window_pinned) else True)
 
 
 def hide_all():
