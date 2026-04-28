@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(196,163,90,0.2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(196,163,90,0.35); }
+  body.light::-webkit-scrollbar-thumb { background: rgba(130,100,30,0.2); }
+  body.light::-webkit-scrollbar-thumb:hover { background: rgba(130,100,30,0.35); }
+
+  body {
+    font-family: 'Microsoft YaHei', sans-serif;
+    --bg: #0c0c0f;
+    --border: rgba(196,163,90,0.22);
+    --shadow: 0 12px 40px rgba(0,0,0,0.7), 0 0 1px rgba(196,163,90,0.1);
+    --row-bg: rgba(255,255,255,0.025);
+    --row-border: rgba(196,163,90,0.08);
+    --row-hover-border: rgba(196,163,90,0.18);
+    --text: rgba(220,210,190,0.85);
+    --text-label: rgba(220,210,190,0.22);
+    --text-hint: rgba(220,210,190,0.16);
+    --input-bg: rgba(0,0,0,0.3);
+    --input-border: rgba(196,163,90,0.1);
+    --input-focus: rgba(224,184,74,0.35);
+    --input-color: rgba(220,210,190,0.85);
+    --input-placeholder: rgba(220,210,190,0.16);
+    --input-bg-deep: rgba(0,0,0,0.4);
+    --input-recording-border: rgba(224,184,74,0.5);
+    --input-recording-shadow: rgba(224,184,74,0.15);
+    --input-recording-color: rgba(224,192,100,0.65);
+    --gold: rgba(224,192,100,0.85);
+    --gold-dim: rgba(196,163,90,0.7);
+    --gold-btn-bg: rgba(196,163,90,0.06);
+    --gold-btn-border: rgba(196,163,90,0.14);
+    --gold-btn-hover-bg: rgba(196,163,90,0.14);
+    --gold-btn-hover-border: rgba(196,163,90,0.3);
+    --gold-save-bg: rgba(224,184,74,0.1);
+    --gold-save-border: rgba(224,184,74,0.22);
+    --gold-save-hover-bg: rgba(224,184,74,0.2);
+    --gold-save-hover-border: rgba(224,184,74,0.45);
+    --close-border: rgba(196,163,90,0.2);
+    --close-color: rgba(196,163,90,0.4);
+    background: var(--bg);
+    padding: 24px 20px 16px;
+    color: var(--text);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow-y: auto;
+    max-height: 100vh;
+    transition: background 0.3s, border-color 0.3s, color 0.3s;
+  }
+
+  body.light {
+    --bg: #f2ebe0;
+    --border: rgba(100,80,30,0.22);
+    --shadow: 0 8px 24px rgba(80,60,30,0.1), 0 0 1px rgba(150,120,60,0.08);
+    --row-bg: rgba(0,0,0,0.025);
+    --row-border: rgba(100,80,30,0.12);
+    --row-hover-border: rgba(100,80,30,0.22);
+    --text: rgba(40,30,10,0.9);
+    --text-label: rgba(40,30,10,0.45);
+    --text-hint: rgba(40,30,10,0.4);
+    --input-bg: rgba(0,0,0,0.04);
+    --input-border: rgba(70,60,40,0.15);
+    --input-focus: rgba(107,84,16,0.45);
+    --input-color: rgba(40,30,10,0.9);
+    --input-placeholder: rgba(40,30,10,0.35);
+    --input-bg-deep: rgba(0,0,0,0.08);
+    --input-recording-border: rgba(107,84,16,0.5);
+    --input-recording-shadow: rgba(107,84,16,0.15);
+    --input-recording-color: rgba(80,60,10,0.7);
+    --gold: #6b5410;
+    --gold-dim: rgba(80,60,10,0.8);
+    --gold-btn-bg: rgba(107,84,16,0.06);
+    --gold-btn-border: rgba(100,80,30,0.2);
+    --gold-btn-hover-bg: rgba(107,84,16,0.14);
+    --gold-btn-hover-border: rgba(100,80,30,0.35);
+    --gold-save-bg: rgba(107,84,16,0.08);
+    --gold-save-border: rgba(100,80,30,0.26);
+    --gold-save-hover-bg: rgba(107,84,16,0.16);
+    --gold-save-hover-border: rgba(100,80,30,0.5);
+    --close-border: rgba(100,80,30,0.35);
+    --close-color: rgba(100,80,30,0.65);
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 8px; right: 10px;
+    width: 22px; height: 22px;
+    background: none;
+    border: 1px solid var(--close-border);
+    border-radius: 50%;
+    color: var(--close-color);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 10;
+    line-height: 1;
+  }
+  .close-btn:hover {
+    color: rgba(229,115,115,0.8);
+    border-color: rgba(229,115,115,0.35);
+    background: rgba(229,115,115,0.06);
+  }
+  .close-btn:active {
+    transform: scale(0.9);
+  }
+
+  h1 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 16px;
+    letter-spacing: 4px;
+    cursor: move;
+  }
+
+  .timer-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding: 8px 10px;
+    background: var(--row-bg);
+    border: 1px solid var(--row-border);
+    border-radius: 6px;
+    transition: border-color 0.2s;
+  }
+  .timer-row:hover { border-color: var(--row-hover-border); }
+
+  .timer-row input {
+    padding: 4px 8px;
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
+    background: var(--input-bg);
+    color: var(--input-color);
+    font-size: 12px;
+    font-family: 'Microsoft YaHei', sans-serif;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .timer-row input:focus {
+    outline: none;
+    border-color: var(--input-focus);
+    box-shadow: 0 0 6px rgba(196,163,90,0.08);
+  }
+  .timer-row input::placeholder { color: var(--input-placeholder); }
+
+  .input-key {
+    width: 120px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--input-bg-deep) !important;
+  }
+  .input-key.recording {
+    border-color: var(--input-recording-border) !important;
+    box-shadow: 0 0 10px var(--input-recording-shadow) !important;
+    color: var(--input-recording-color);
+  }
+  .input-name { flex: 1; min-width: 0; }
+  .input-secs { width: 60px; text-align: center; }
+  .input-secs::-webkit-inner-spin-button { opacity: 0.3; }
+
+  .input-mode {
+    width: 68px;
+    text-align: center;
+    padding: 4px 4px;
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
+    background: var(--input-bg);
+    color: var(--input-color);
+    font-size: 12px;
+    font-family: 'Microsoft YaHei', sans-serif;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .input-mode:focus {
+    outline: none;
+    border-color: var(--input-focus);
+  }
+
+  .row-label {
+    font-size: 10px;
+    color: var(--text-label);
+    flex-shrink: 0;
+  }
+
+  .btn-remove {
+    background: none;
+    color: rgba(229,115,115,0.35);
+    border: 1px solid rgba(229,115,115,0.1);
+    padding: 3px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .btn-remove:hover {
+    color: rgba(229,115,115,0.8);
+    border-color: rgba(229,115,115,0.3);
+    background: rgba(229,115,115,0.05);
+  }
+  .btn-remove:active {
+    transform: scale(0.97);
+  }
+
+  .actions {
+    margin-top: 14px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  .btn {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 24px;
+    border-radius: 5px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.2s;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-add {
+    background: rgba(212,175,55,0.06);
+    color: var(--gold-dim);
+    border: 1px solid var(--gold-btn-border);
+  }
+  .btn-add:hover {
+    background: var(--gold-btn-hover-bg);
+    border-color: var(--gold-btn-hover-border);
+    color: var(--gold);
+  }
+
+  .btn-save {
+    background: var(--gold-save-bg);
+    color: var(--gold);
+    border: 1px solid var(--gold-save-border);
+  }
+  .btn-save:hover {
+    background: var(--gold-save-hover-bg);
+    border-color: var(--gold-save-hover-border);
+  }
+
+  .hint {
+    margin-top: 12px;
+    font-size: 10px;
+    color: var(--text-hint);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .save-toast {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    background: rgba(0,0,0,0.85);
+    border: 1px solid rgba(196,163,90,0.3);
+    color: rgba(224,192,100,0.85);
+    padding: 10px 28px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 999;
+  }
+  body.light .save-toast {
+    background: rgba(242,235,224,0.95);
+    border-color: rgba(120,90,20,0.3);
+    color: rgba(120,90,20,0.85);
+  }
+  .save-toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+</style>
+</head>
+<body>
+  <button class="close-btn" onclick="closeWindow()">✕</button>
+  <h1 class="pywebview-drag-region">热键配置</h1>
+  <div id="timerList"></div>
+  <div class="actions">
+    <button class="btn btn-add" onclick="addRow()">添加</button>
+    <button class="btn btn-save" onclick="save()">保存</button>
+  </div>
+  <div class="hint">点击按键输入框后按下快捷键即可录制 · 支持组合键</div>
+  <div class="save-toast" id="toast">已保存</div>
+
+<script>
+  var recordingInput = null;
+
+  function setTheme(theme) {
+    if (theme === 'light') {
+      document.body.classList.add('light');
+    } else {
+      document.body.classList.remove('light');
+    }
+  }
+
+  function loadTimers(timersJson) {
+    var timers = JSON.parse(timersJson);
+    var list = document.getElementById('timerList');
+    list.innerHTML = '';
+    for (var i = 0; i < timers.length; i++) {
+      addRowWithValues(timers[i].key, timers[i].name, timers[i].secs, timers[i].mode || 'countdown');
+    }
+  }
+
+  function addRowWithValues(key, name, secs, mode) {
+    var list = document.getElementById('timerList');
+    var row = document.createElement('div');
+    row.className = 'timer-row';
+    var modeVal = mode || 'countdown';
+    row.innerHTML =
+      '<input type="text" class="input-key" value="' + escapeHtml(key) + '" placeholder="点击录制" readonly onclick="startRecord(this)">' +
+      '<span class="row-label">名</span><input type="text" class="input-name" value="' + escapeHtml(name) + '" placeholder="打坐">' +
+      '<span class="row-label">秒</span><input type="number" class="input-secs" value="' + secs + '" min="1" placeholder="120">' +
+      '<select class="input-mode">' +
+        '<option value="countdown"' + (modeVal === 'countdown' ? ' selected' : '') + '>倒计时</option>' +
+        '<option value="countup"' + (modeVal === 'countup' ? ' selected' : '') + '>正计时</option>' +
+      '</select>' +
+      '<button class="btn-remove" onclick="removeRow(this)">删除</button>';
+    list.appendChild(row);
+  }
+
+  function addRow() {
+    addRowWithValues('', '', 60, 'countdown');
+  }
+
+  function removeRow(btn) {
+    btn.closest('.timer-row').remove();
+  }
+
+  function startRecord(input) {
+    if (recordingInput) {
+      recordingInput.classList.remove('recording');
+    }
+    recordingInput = input;
+    input.value = '按下快捷键...';
+    input.classList.add('recording');
+    pywebview.api.start_record();
+  }
+
+  function onRecordResult(combo) {
+    if (recordingInput) {
+      recordingInput.value = combo;
+      recordingInput.classList.remove('recording');
+      recordingInput = null;
+    }
+  }
+
+  function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(text));
+    return div.innerHTML;
+  }
+
+  function showToast(msg) {
+    var toast = document.getElementById('toast');
+    toast.innerText = msg;
+    toast.classList.add('show');
+    setTimeout(function() { toast.classList.remove('show'); }, 1500);
+  }
+
+  function closeWindow() {
+    pywebview.api.close_window();
+  }
+
+  function save() {
+    var rows = document.querySelectorAll('.timer-row');
+    var timers = [];
+    for (var i = 0; i < rows.length; i++) {
+      var key = rows[i].querySelector('.input-key').value.trim();
+      var name = rows[i].querySelector('.input-name').value.trim();
+      var secs = parseInt(rows[i].querySelector('.input-secs').value);
+      var mode = rows[i].querySelector('.input-mode').value;
+      if (key && name && secs > 0) {
+        timers.push({ key: key, name: name, secs: secs, mode: mode });
+      }
+    }
+    pywebview.api.save_config(JSON.stringify(timers));
+    showToast('已保存');
+  }
+</script>
+</body>
+</html>

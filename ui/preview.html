@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Microsoft YaHei', sans-serif;
+    background: #0a0a0a;
+    padding: 30px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    justify-content: center;
+    color: #ccc;
+  }
+  h2 { width: 100%; text-align: center; color: #666; font-weight: 400; margin-bottom: 10px; }
+  .card {
+    width: 200px;
+    border-radius: 10px;
+    padding: 14px 16px 10px;
+    border: 1px solid;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .card:hover { transform: translateY(-4px); }
+  .card-label { text-align: center; font-size: 10px; margin-top: 8px; opacity: 0.4; }
+  .close-btn {
+    position: absolute; top: 6px; right: 6px;
+    width: 18px; height: 18px;
+    border-radius: 50%; border: 1px solid rgba(255,255,255,0.12);
+    background: none; color: rgba(255,255,255,0.3);
+    font-size: 10px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .timer-name { text-align: center; font-family: 'Ma Shan Zheng', serif; font-size: 14px; letter-spacing: 3px; margin-bottom: 2px; }
+  .timer-time { text-align: center; font-family: 'Ma Shan Zheng', serif; font-size: 34px; line-height: 1.2; letter-spacing: 2px; }
+  .divider { height: 1px; margin: 7px 0; }
+  .controls { text-align: center; font-size: 10px; opacity: 0.5; margin-bottom: 4px; }
+  .history { font-size: 9px; line-height: 1.6; opacity: 0.4; }
+  .history .time { opacity: 0.7; }
+
+  /* 暗夜蓝 */
+  .blue {
+    background: #0d1520;
+    border-color: rgba(100,180,255,0.15);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(100,180,255,0.05);
+  }
+  .blue .timer-name { color: rgba(100,180,255,0.8); }
+  .blue .timer-time { color: #7ec8e3; text-shadow: 0 0 16px rgba(126,200,227,0.25); }
+  .blue .divider { background: linear-gradient(90deg, transparent, rgba(100,180,255,0.15), transparent); }
+  .blue .close-btn { border-color: rgba(100,180,255,0.15); color: rgba(100,180,255,0.3); }
+  .blue .history .time { color: rgba(100,180,255,0.5); }
+
+  /* 黑金 */
+  .gold {
+    background: #111111;
+    border-color: rgba(212,175,55,0.18);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(212,175,55,0.04);
+  }
+  .gold .timer-name { color: rgba(212,175,55,0.8); }
+  .gold .timer-time { color: #d4af37; text-shadow: 0 0 16px rgba(212,175,55,0.2); }
+  .gold .divider { background: linear-gradient(90deg, transparent, rgba(212,175,55,0.15), transparent); }
+  .gold .close-btn { border-color: rgba(212,175,55,0.15); color: rgba(212,175,55,0.3); }
+  .gold .history .time { color: rgba(212,175,55,0.5); }
+
+  /* 墨灰古风 */
+  .ink {
+    background: #1a1a1a;
+    border-color: rgba(160,140,100,0.15);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  .ink .timer-name { color: rgba(200,180,120,0.8); }
+  .ink .timer-time { color: #e0d5b0; text-shadow: 0 0 16px rgba(224,213,176,0.15); }
+  .ink .divider { background: linear-gradient(90deg, transparent, rgba(200,180,120,0.12), transparent); }
+  .ink .close-btn { border-color: rgba(200,180,120,0.15); color: rgba(200,180,120,0.3); }
+  .ink .history .time { color: rgba(200,180,120,0.5); }
+
+  /* 暗紫 */
+  .purple {
+    background: #150d1f;
+    border-color: rgba(180,130,220,0.15);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(180,130,220,0.04);
+  }
+  .purple .timer-name { color: rgba(180,130,220,0.8); }
+  .purple .timer-time { color: #c9a0e0; text-shadow: 0 0 16px rgba(201,160,224,0.2); }
+  .purple .divider { background: linear-gradient(90deg, transparent, rgba(180,130,220,0.15), transparent); }
+  .purple .close-btn { border-color: rgba(180,130,220,0.15); color: rgba(180,130,220,0.3); }
+  .purple .history .time { color: rgba(180,130,220,0.5); }
+</style>
+</head>
+<body>
+  <h2>选择你喜欢的配色方案</h2>
+
+  <div class="card blue">
+    <button class="close-btn">✕</button>
+    <div class="timer-name">打 坐</div>
+    <div class="timer-time">02:00</div>
+    <div class="divider"></div>
+    <div class="controls">☑ 置顶 &nbsp; 隐藏</div>
+    <div class="divider"></div>
+    <div class="history">
+      <div><span class="time">14:25:30</span>  用时 01:02</div>
+      <div><span class="time">14:20:10</span>  用时 05:00</div>
+    </div>
+    <div class="card-label">暗夜蓝</div>
+  </div>
+
+  <div class="card gold">
+    <button class="close-btn">✕</button>
+    <div class="timer-name">打 坐</div>
+    <div class="timer-time">02:00</div>
+    <div class="divider"></div>
+    <div class="controls">☑ 置顶 &nbsp; 隐藏</div>
+    <div class="divider"></div>
+    <div class="history">
+      <div><span class="time">14:25:30</span>  用时 01:02</div>
+      <div><span class="time">14:20:10</span>  用时 05:00</div>
+    </div>
+    <div class="card-label">黑金</div>
+  </div>
+
+  <div class="card ink">
+    <button class="close-btn">✕</button>
+    <div class="timer-name">打 坐</div>
+    <div class="timer-time">02:00</div>
+    <div class="divider"></div>
+    <div class="controls">☑ 置顶 &nbsp; 隐藏</div>
+    <div class="divider"></div>
+    <div class="history">
+      <div><span class="time">14:25:30</span>  用时 01:02</div>
+      <div><span class="time">14:20:10</span>  用时 05:00</div>
+    </div>
+    <div class="card-label">墨灰古风</div>
+  </div>
+
+  <div class="card purple">
+    <button class="close-btn">✕</button>
+    <div class="timer-name">打 坐</div>
+    <div class="timer-time">02:00</div>
+    <div class="divider"></div>
+    <div class="controls">☑ 置顶 &nbsp; 隐藏</div>
+    <div class="divider"></div>
+    <div class="history">
+      <div><span class="time">14:25:30</span>  用时 01:02</div>
+      <div><span class="time">14:20:10</span>  用时 05:00</div>
+    </div>
+    <div class="card-label">暗紫</div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[project]
+name = "mhxy-timer"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "keyboard>=0.13.5",
+    "pillow>=12.2.0",
+    "pystray>=0.19.5",
+    "pywebview>=6.2.1",
+]
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.20.0",
+]
