@@ -1,0 +1,26 @@
+{
+  "small": [
+    {"id": "jianye", "name": "建邺城", "maxX": 288, "maxY": 144, "file": "jianye.jpg"},
+    {"id": "aolai", "name": "傲来国", "maxX": 220, "maxY": 147, "file": "aolai.jpg"},
+    {"id": "nvercun", "name": "女儿村", "maxX": 127, "maxY": 143, "file": "nvercun.jpg"},
+    {"id": "jiangnan", "name": "江南野外", "maxX": 159, "maxY": 119, "file": "jiangnan.jpg"},
+    {"id": "putuoshan", "name": "普陀山", "maxX": 95, "maxY": 71, "file": "putuoshan.jpg"},
+    {"id": "wuzhuangguan", "name": "五庄观", "maxX": 99, "maxY": 74, "file": "wuzhuangguan.jpg"},
+    {"id": "xiliang", "name": "西梁女国", "maxX": 163, "maxY": 123, "file": "xiliang.jpg"},
+    {"id": "baoxiang", "name": "宝象国", "maxX": 159, "maxY": 119, "file": "baoxiang.jpg"},
+    {"id": "zhuzi", "name": "朱紫国", "maxX": 191, "maxY": 119, "file": "zhuzi.jpg"},
+    {"id": "datang", "name": "大唐境外", "maxX": 638, "maxY": 118, "file": "datang.jpg"},
+    {"id": "changshou", "name": "长寿村", "maxX": 159, "maxY": 209, "file": "changshou.jpg"}
+  ],
+  "big": [
+    {"id": "diyu3", "name": "地狱迷宫三层", "maxX": 119, "maxY": 89, "file": "diyu3.jpg"},
+    {"id": "nuwa", "name": "女娲神迹", "maxX": 191, "maxY": 143, "file": "nuwa.jpg"},
+    {"id": "huaguo", "name": "花果山", "maxX": 159, "maxY": 119, "file": "huaguo.jpg"},
+    {"id": "haidi", "name": "海底迷宫", "maxX": 63, "maxY": 47, "file": "haidi.jpg"},
+    {"id": "qilin", "name": "麒麟山", "maxX": 190, "maxY": 142, "file": "qilin.jpg"},
+    {"id": "beiju", "name": "北俱芦洲", "maxX": 227, "maxY": 169, "file": "beiju.jpg"},
+    {"id": "wanzi", "name": "碗子山", "maxX": 95, "maxY": 191, "file": "wanzi.jpg"},
+    {"id": "boyue", "name": "波月洞", "maxX": 95, "maxY": 143, "file": "boyue.jpg"},
+    {"id": "tiangong", "name": "天宫", "maxX": 252, "maxY": 166, "file": "tiangong.jpg"}
+  ]
+}

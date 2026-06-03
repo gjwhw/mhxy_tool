@@ -1,0 +1,125 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - link "上号" [ref=e3] [cursor=pointer]:
+      - /url: "#"
+    - text: "|"
+    - link "加入" [ref=e4] [cursor=pointer]:
+      - /url: "#"
+  - banner [ref=e5]:
+    - heading "梦幻西游沙梨工具站" [level=1] [ref=e6]
+    - generic [ref=e8]:
+      - heading "联系作者" [level=2] [ref=e9]
+      - generic [ref=e11]:
+        - heading "📬 我的唯一社交平台" [level=3] [ref=e12]
+        - list [ref=e14]:
+          - listitem [ref=e15]:
+            - link "🌸 B站主页" [ref=e16] [cursor=pointer]:
+              - /url: https://b23.tv/Ch5z7RF
+          - listitem [ref=e17]:
+            - link "🎵 抖音主页" [ref=e18] [cursor=pointer]:
+              - /url: https://v.douyin.com/q4MZczXQCyQ/ 5@8.com
+          - listitem [ref=e19]: 💬 QQ：2589311344（无需等通过，直接发问题，我看到便会回）
+    - generic [ref=e21]:
+      - heading "交流群" [level=2] [ref=e22]
+      - generic [ref=e24]:
+        - generic [ref=e25]:
+          - img "需求交流群二维码" [ref=e26]
+          - generic [ref=e27]: 粉丝交流群
+        - generic [ref=e28]:
+          - img "技术交流群二维码" [ref=e29]
+          - generic [ref=e30]: 技术交流群
+  - generic [ref=e31]:
+    - generic [ref=e32]:
+      - link "更新公告" [ref=e33] [cursor=pointer]:
+        - /url: /
+        - button "更新公告" [ref=e34]
+      - button "使用教程 ▾" [ref=e36] [cursor=pointer]
+      - button "答题器 ▾" [ref=e38] [cursor=pointer]
+      - button "抓鬼 ▾" [ref=e40] [cursor=pointer]
+      - button "收益自动记账本 ▾" [ref=e42] [cursor=pointer]
+      - button "藏宝图 ▾" [ref=e44] [cursor=pointer]
+      - button "跑商记价表 ▾" [ref=e46] [cursor=pointer]
+      - button "铃铛 ▾" [ref=e48] [cursor=pointer]
+      - button "万用记账本 ▾" [ref=e50] [cursor=pointer]
+      - link "固伤武器计算" [ref=e51] [cursor=pointer]:
+        - /url: /web/gushang/gushang
+        - button "固伤武器计算" [ref=e52]
+      - link "山河画境" [ref=e53] [cursor=pointer]:
+        - /url: /web/shanhe/shanhe
+        - button "山河画境" [ref=e54]
+      - button "剧情攻略 ▾" [ref=e56] [cursor=pointer]
+    - generic [ref=e58]:
+      - heading "抓鬼手动输入" [level=2] [ref=e59]
+      - generic [ref=e60]:
+        - textbox "请输入坐标，如：123,456" [ref=e62]
+        - generic [ref=e64]:
+          - button "小鬼" [ref=e65] [cursor=pointer]
+          - button "大鬼" [ref=e66] [cursor=pointer]
+        - generic [ref=e68]:
+          - generic [ref=e69]:
+            - radio "傲来国" [checked] [ref=e70]
+            - text: 傲来国
+          - generic [ref=e71]:
+            - radio "江南野外" [ref=e72]
+            - text: 江南野外
+          - generic [ref=e73]:
+            - radio "大唐境外" [ref=e74]
+            - text: 大唐境外
+          - generic [ref=e75]:
+            - radio "建邺城" [ref=e76]
+            - text: 建邺城
+          - generic [ref=e77]:
+            - radio "朱紫国" [ref=e78]
+            - text: 朱紫国
+          - generic [ref=e79]:
+            - radio "宝象国" [ref=e80]
+            - text: 宝象国
+          - generic [ref=e81]:
+            - radio "西梁女国" [ref=e82]
+            - text: 西梁女国
+          - generic [ref=e83]:
+            - radio "女儿村" [ref=e84]
+            - text: 女儿村
+          - generic [ref=e85]:
+            - radio "长寿村" [ref=e86]
+            - text: 长寿村
+          - generic [ref=e87]:
+            - radio "普陀山" [ref=e88]
+            - text: 普陀山
+          - generic [ref=e89]:
+            - radio "五庄观" [ref=e90]
+            - text: 五庄观
+        - button "提交" [ref=e92] [cursor=pointer]
+        - generic [ref=e94]:
+          - heading "使用说明" [level=3] [ref=e95]
+          - paragraph [ref=e96]: 1. 输入抓鬼坐标，支持中英文逗号，空格分隔
+          - paragraph [ref=e97]: 2. 选择”大鬼/小鬼“，并选择好场景名称，点击提交
+          - img "检测示例" [ref=e98]
+        - generic [ref=e99]:
+          - heading "【钟馗抓鬼】" [level=2] [ref=e100]
+          - paragraph [ref=e101]: 条件：队伍平均等级 ≥ 40 级，队伍人数 ≥ 3
+          - paragraph [ref=e102]: 领取：钟馗
+          - paragraph [ref=e103]: 玩法：在任务描述的地点附近寻找怪物，找到后按 ALT + A 点击即可切入战斗（可使用 天眼通符 查看怪物具体位置）
+          - paragraph [ref=e104]: 奖励：
+          - list [ref=e105]:
+            - listitem [ref=e106]: 经验、金钱（若队伍中含 5 个不同门派的玩家，经验/金钱奖励额外 +10%）
+            - listitem [ref=e107]:
+              - text: 第 10 环物品奖励：
+              - list [ref=e108]:
+                - listitem [ref=e109]: 队长带队值 ≥ 6：100% 获得物品
+                - listitem [ref=e110]: 队长带队值 ＜ 6：与队员同几率获得物品
+              - paragraph [ref=e111]: 可能获得的物品包括：武器、装备、花、乐器、暗器、儿童用品、上古锻造图册、炼妖石等
+  - contentinfo [ref=e113]:
+    - paragraph [ref=e114]:
+      - text: © 2025 梦幻西游沙梨工具站 |
+      - link "About Us" [ref=e115] [cursor=pointer]:
+        - /url: /about
+      - text: ·
+      - link "Contact Us" [ref=e116] [cursor=pointer]:
+        - /url: /contact
+      - text: ·
+      - link "Privacy Policy" [ref=e117] [cursor=pointer]:
+        - /url: /privacy
+    - paragraph [ref=e118]:
+      - link "粤ICP备2025433208号" [ref=e119] [cursor=pointer]:
+        - /url: https://beian.miit.gov.cn/

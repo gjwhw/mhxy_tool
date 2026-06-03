@@ -1,0 +1,65 @@
+/* ===== 暗色主题 — 墨夜金丝 ===== */
+:root {
+  --bg: #0c0c0f;
+  --bg-panel: #111114;
+  --bg-hover: rgba(196,163,90,0.06);
+  --bg-active: rgba(196,163,90,0.12);
+  --border: rgba(196,163,90,0.18);
+  --border-hover: rgba(196,163,90,0.3);
+  --text: rgba(220,210,190,0.85);
+  --text-dim: rgba(220,210,190,0.5);
+  --text-faint: rgba(220,210,190,0.25);
+  --gold: rgba(224,192,100,0.85);
+  --gold-bright: #e0b84a;
+  --gold-dim: rgba(196,163,90,0.7);
+  --red: rgba(235,80,70,0.7);
+  --red-bg: rgba(235,80,70,0.08);
+  --input-bg: rgba(0,0,0,0.3);
+  --input-border: rgba(196,163,90,0.12);
+  --input-focus: rgba(224,184,74,0.35);
+  --btn-bg: rgba(196,163,90,0.06);
+  --btn-border: rgba(196,163,90,0.14);
+  --btn-hover-bg: rgba(196,163,90,0.14);
+  --btn-primary-bg: rgba(224,184,74,0.12);
+  --btn-primary-border: rgba(224,184,74,0.3);
+  --topbar-bg: #0e0e12;
+  --sidebar-bg: #0a0a0d;
+  --sidebar-active-bg: rgba(224,184,74,0.1);
+  --sidebar-active-border: #e0b84a;
+  --scrollbar: rgba(196,163,90,0.15);
+  --scrollbar-hover: rgba(196,163,90,0.3);
+  --shadow: 0 8px 32px rgba(0,0,0,0.6);
+}
+
+/* ===== 亮色主题 — 宣纸洒金 ===== */
+.light {
+  --bg: #f2ebe0;
+  --bg-panel: #ede6da;
+  --bg-hover: rgba(100,80,30,0.06);
+  --bg-active: rgba(100,80,30,0.12);
+  --border: rgba(100,80,30,0.18);
+  --border-hover: rgba(100,80,30,0.3);
+  --text: rgba(40,30,10,0.9);
+  --text-dim: rgba(40,30,10,0.55);
+  --text-faint: rgba(40,30,10,0.3);
+  --gold: #6b5410;
+  --gold-bright: #6b5410;
+  --gold-dim: rgba(80,60,10,0.8);
+  --red: rgba(195,80,70,0.7);
+  --red-bg: rgba(195,80,70,0.06);
+  --input-bg: rgba(0,0,0,0.04);
+  --input-border: rgba(70,60,40,0.15);
+  --input-focus: rgba(107,84,16,0.45);
+  --btn-bg: rgba(107,84,16,0.06);
+  --btn-border: rgba(100,80,30,0.2);
+  --btn-hover-bg: rgba(107,84,16,0.14);
+  --btn-primary-bg: rgba(107,84,16,0.1);
+  --btn-primary-border: rgba(107,84,16,0.35);
+  --topbar-bg: #e8e0d4;
+  --sidebar-bg: #e0d8cc;
+  --sidebar-active-bg: rgba(107,84,16,0.1);
+  --sidebar-active-border: #6b5410;
+  --scrollbar: rgba(100,80,30,0.15);
+  --scrollbar-hover: rgba(100,80,30,0.3);
+  --shadow: 0 6px 24px rgba(80,60,30,0.1);
+}

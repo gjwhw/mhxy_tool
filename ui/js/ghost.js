@@ -1,0 +1,631 @@
+/* ===== ghost.js — 抓鬼页面：Canvas 地图绘制 & 坐标交互 ===== */
+
+/* ---------- 状态 ---------- */
+var ghostType = 'small';       /* 'small' | 'big' */
+var currentMapId = null;       /* 当前选中地图 ID */
+var mapList = [];              /* 当前类型的地图列表 */
+var mapImage = null;           /* 已加载的地图 Image 对象 */
+var mapMaxX = 0;               /* 地图最大 X 坐标 */
+var mapMaxY = 0;               /* 地图最大 Y 坐标 */
+var lastRangeData = null;      /* 上次 calculate_range 返回的数据 */
+var ghostInited = false;       /* 是否已初始化 */
+
+/* ===== 初始化 ===== */
+function initGhostPage() {
+  if (ghostInited) return;
+  ghostInited = true;
+
+  /* 注入样式 */
+  var styleEl = document.createElement('style');
+  styleEl.textContent = ghostStyles();
+  document.head.appendChild(styleEl);
+
+  /* 生成 HTML */
+  var container = document.getElementById('ghostContent');
+  container.innerHTML = ghostHtml();
+
+  /* 绑定 Ctrl+V */
+  document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'v') {
+      pasteImage();
+    }
+  });
+
+  /* 窗口 resize 重绘 */
+  window.addEventListener('resize', function() {
+    if (lastRangeData) {
+      drawMap(lastRangeData);
+    } else if (currentMapId && mapImage) {
+      drawMap(null);
+    }
+  });
+
+  /* 加载地图列表 */
+  loadMapList();
+}
+
+/* ===== HTML 结构 ===== */
+function ghostHtml() {
+  return ''
+    + '<div class="ghost-toolbar">'
+    + '  <div class="ghost-type-group">'
+    + '    <button class="ghost-type-btn active" id="ghostSmallBtn" onclick="setGhostType(\'small\')">小鬼</button>'
+    + '    <button class="ghost-type-btn" id="ghostBigBtn" onclick="setGhostType(\'big\')">大鬼</button>'
+    + '  </div>'
+    + '  <div class="ghost-sep"></div>'
+    + '  <div class="ghost-tabs" id="ghostMapTabs"></div>'
+    + '  <div class="ghost-sep"></div>'
+    + '  <div class="ghost-coord-group">'
+    + '    <label class="ghost-label">X</label>'
+    + '    <input type="number" class="ghost-input" id="ghostInputX" min="0" max="999">'
+    + '    <label class="ghost-label">Y</label>'
+    + '    <input type="number" class="ghost-input" id="ghostInputY" min="0" max="999">'
+    + '  </div>'
+    + '  <button class="ghost-action-btn" onclick="locate()">定位</button>'
+    + '  <button class="ghost-action-btn secondary" onclick="takeScreenshot()">截图</button>'
+    + '  <button class="ghost-action-btn secondary" onclick="pasteImage()">粘贴</button>'
+    + '</div>'
+    + '<div class="ghost-map-wrapper">'
+    + '  <canvas id="ghostCanvas"></canvas>'
+    + '</div>';
+}
+
+/* ===== 样式 ===== */
+function ghostStyles() {
+  return ''
+    + '.ghost-toolbar {'
+    + '  display: flex;'
+    + '  align-items: center;'
+    + '  gap: 8px;'
+    + '  padding: 8px 12px;'
+    + '  background: var(--bg-panel);'
+    + '  border-bottom: 1px solid var(--border);'
+    + '  flex-shrink: 0;'
+    + '  flex-wrap: wrap;'
+    + '}'
+
+    + '.ghost-type-group {'
+    + '  display: flex;'
+    + '  gap: 0;'
+    + '  border: 1px solid var(--btn-border);'
+    + '  border-radius: 4px;'
+    + '  overflow: hidden;'
+    + '}'
+
+    + '.ghost-type-btn {'
+    + '  padding: 4px 14px;'
+    + '  font-size: 12px;'
+    + '  background: var(--btn-bg);'
+    + '  color: var(--text-dim);'
+    + '  border: none;'
+    + '  cursor: pointer;'
+    + '  transition: all 0.2s;'
+    + '}'
+    + '.ghost-type-btn:hover {'
+    + '  background: var(--btn-hover-bg);'
+    + '  color: var(--text);'
+    + '}'
+    + '.ghost-type-btn.active {'
+    + '  background: var(--btn-primary-bg);'
+    + '  color: var(--gold);'
+    + '  border-color: var(--btn-primary-border);'
+    + '}'
+
+    + '.ghost-sep {'
+    + '  width: 1px;'
+    + '  height: 20px;'
+    + '  background: var(--border);'
+    + '  flex-shrink: 0;'
+    + '}'
+
+    + '.ghost-tabs {'
+    + '  display: flex;'
+    + '  gap: 4px;'
+    + '  flex-wrap: wrap;'
+    + '  flex: 1;'
+    + '  min-width: 0;'
+    + '}'
+
+    + '.ghost-tab {'
+    + '  padding: 3px 10px;'
+    + '  font-size: 11px;'
+    + '  background: var(--btn-bg);'
+    + '  border: 1px solid var(--btn-border);'
+    + '  color: var(--text-dim);'
+    + '  border-radius: 3px;'
+    + '  cursor: pointer;'
+    + '  white-space: nowrap;'
+    + '  transition: all 0.2s;'
+    + '}'
+    + '.ghost-tab:hover {'
+    + '  background: var(--btn-hover-bg);'
+    + '  color: var(--text);'
+    + '}'
+    + '.ghost-tab.active {'
+    + '  background: var(--btn-primary-bg);'
+    + '  border-color: var(--btn-primary-border);'
+    + '  color: var(--gold);'
+    + '}'
+
+    + '.ghost-coord-group {'
+    + '  display: flex;'
+    + '  align-items: center;'
+    + '  gap: 4px;'
+    + '}'
+
+    + '.ghost-label {'
+    + '  font-size: 12px;'
+    + '  color: var(--text-dim);'
+    + '  font-weight: 700;'
+    + '}'
+
+    + '.ghost-input {'
+    + '  width: 60px;'
+    + '  padding: 3px 6px;'
+    + '  font-size: 12px;'
+    + '  background: var(--input-bg);'
+    + '  border: 1px solid var(--input-border);'
+    + '  color: var(--text);'
+    + '  border-radius: 3px;'
+    + '  text-align: center;'
+    + '  font-variant-numeric: tabular-nums;'
+    + '  outline: none;'
+    + '  transition: border-color 0.2s;'
+    + '}'
+    + '.ghost-input:focus {'
+    + '  border-color: var(--input-focus);'
+    + '}'
+
+    + '.ghost-action-btn {'
+    + '  padding: 4px 12px;'
+    + '  font-size: 12px;'
+    + '  background: var(--btn-primary-bg);'
+    + '  border: 1px solid var(--btn-primary-border);'
+    + '  color: var(--gold);'
+    + '  border-radius: 3px;'
+    + '  cursor: pointer;'
+    + '  transition: all 0.2s;'
+    + '  white-space: nowrap;'
+    + '}'
+    + '.ghost-action-btn:hover {'
+    + '  background: var(--btn-hover-bg);'
+    + '}'
+    + '.ghost-action-btn:active {'
+    + '  transform: scale(0.96);'
+    + '}'
+    + '.ghost-action-btn.secondary {'
+    + '  background: var(--btn-bg);'
+    + '  border-color: var(--btn-border);'
+    + '  color: var(--text-dim);'
+    + '}'
+    + '.ghost-action-btn.secondary:hover {'
+    + '  background: var(--btn-hover-bg);'
+    + '  color: var(--text);'
+    + '}'
+
+    + '.ghost-map-wrapper {'
+    + '  flex: 1;'
+    + '  display: flex;'
+    + '  align-items: center;'
+    + '  justify-content: center;'
+    + '  padding: 12px;'
+    + '  overflow: hidden;'
+    + '  position: relative;'
+    + '}'
+
+    + '#ghostCanvas {'
+    + '  max-width: 100%;'
+    + '  max-height: 100%;'
+    + '  border-radius: 4px;'
+    + '  box-shadow: var(--shadow);'
+    + '  cursor: crosshair;'
+    + '}';
+}
+
+/* ===== 大鬼/小鬼切换 ===== */
+function setGhostType(type) {
+  ghostType = type;
+
+  var smallBtn = document.getElementById('ghostSmallBtn');
+  var bigBtn = document.getElementById('ghostBigBtn');
+  if (type === 'small') {
+    smallBtn.classList.add('active');
+    bigBtn.classList.remove('active');
+  } else {
+    bigBtn.classList.add('active');
+    smallBtn.classList.remove('active');
+  }
+
+  currentMapId = null;
+  mapImage = null;
+  lastRangeData = null;
+  clearCanvas();
+  loadMapList();
+}
+
+/* ===== 加载地图列表 ===== */
+function loadMapList() {
+  try {
+    pywebview.api.get_maps(ghostType).then(function(jsonStr) {
+      mapList = JSON.parse(jsonStr);
+      renderMapTabs();
+      /* 自动选中第一个地图 */
+      if (mapList.length > 0 && !currentMapId) {
+        selectMap(mapList[0].id);
+      }
+    });
+  } catch (e) {
+    mapList = [];
+    renderMapTabs();
+  }
+}
+
+/* ===== 渲染地图标签页 ===== */
+function renderMapTabs() {
+  var tabsEl = document.getElementById('ghostMapTabs');
+  if (!tabsEl) return;
+  var html = '';
+  for (var i = 0; i < mapList.length; i++) {
+    var m = mapList[i];
+    var cls = 'ghost-tab' + (m.id === currentMapId ? ' active' : '');
+    html += '<span class="' + cls + '" onclick="selectMap(\'' + m.id + '\')">' + m.name + '</span>';
+  }
+  tabsEl.innerHTML = html;
+}
+
+/* ===== 选择地图 ===== */
+function selectMap(mapId) {
+  currentMapId = mapId;
+  lastRangeData = null;
+
+  /* 更新标签页高亮 */
+  var tabs = document.querySelectorAll('.ghost-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].classList.remove('active');
+  }
+  var allTabs = document.querySelectorAll('.ghost-tab');
+  for (var i = 0; i < allTabs.length; i++) {
+    if (allTabs[i].getAttribute('onclick') === "selectMap('" + mapId + "')") {
+      allTabs[i].classList.add('active');
+    }
+  }
+
+  /* 更新地图元数据 */
+  for (var i = 0; i < mapList.length; i++) {
+    if (mapList[i].id === mapId) {
+      mapMaxX = mapList[i].maxX;
+      mapMaxY = mapList[i].maxY;
+      break;
+    }
+  }
+
+  loadMapImage();
+}
+
+/* ===== 加载地图图片 ===== */
+function loadMapImage() {
+  if (!currentMapId) return;
+  try {
+    pywebview.api.get_map_image(currentMapId).then(function(dataUrl) {
+      if (!dataUrl || dataUrl === 'null') {
+        mapImage = null;
+        drawMap(null);
+        return;
+      }
+      var img = new Image();
+      img.onload = function() {
+        mapImage = img;
+        drawMap(null);
+      };
+      img.onerror = function() {
+        mapImage = null;
+        drawMap(null);
+      };
+      img.src = dataUrl;
+    });
+  } catch (e) {
+    mapImage = null;
+    drawMap(null);
+  }
+}
+
+/* ===== 定位 ===== */
+function locate() {
+  var xInput = document.getElementById('ghostInputX');
+  var yInput = document.getElementById('ghostInputY');
+  var x = parseInt(xInput.value, 10);
+  var y = parseInt(yInput.value, 10);
+
+  if (isNaN(x) || isNaN(y)) {
+    return;
+  }
+  if (!currentMapId) {
+    return;
+  }
+
+  try {
+    pywebview.api.calculate_range(currentMapId, x, y, ghostType).then(function(jsonStr) {
+      var data = JSON.parse(jsonStr);
+      lastRangeData = data;
+      drawMap(data);
+    });
+  } catch (e) {}
+}
+
+/* ===== 截图 ===== */
+function takeScreenshot() {
+  try {
+    pywebview.api.take_screenshot().then(function(result) {
+      if (result && result !== 'null') {
+        var data = JSON.parse(result);
+        if (data) {
+          applyOcrResult(data);
+        }
+      }
+    });
+  } catch (e) {}
+}
+
+/* ===== 粘贴 ===== */
+function pasteImage() {
+  try {
+    pywebview.api.ocr_from_clipboard().then(function(jsonStr) {
+      var result = JSON.parse(jsonStr);
+      if (result) {
+        applyOcrResult(result);
+      }
+    });
+  } catch (e) {}
+}
+
+/* ===== 应用 OCR 结果 ===== */
+function applyOcrResult(result) {
+  if (!result) return;
+  var xInput = document.getElementById('ghostInputX');
+  var yInput = document.getElementById('ghostInputY');
+  if (result.x !== undefined) {
+    xInput.value = result.x;
+  }
+  if (result.y !== undefined) {
+    yInput.value = result.y;
+  }
+  locate();
+}
+
+/* ===== 清空 Canvas ===== */
+function clearCanvas() {
+  var canvas = document.getElementById('ghostCanvas');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+/* ===== Canvas 绘制 ===== */
+function drawMap(rangeData) {
+  var canvas = document.getElementById('ghostCanvas');
+  if (!canvas) return;
+  var wrapper = canvas.parentElement;
+  if (!wrapper) return;
+
+  var ctx = canvas.getContext('2d');
+
+  /* 如果没有地图图片，显示提示 */
+  if (!mapImage) {
+    var w = wrapper.clientWidth - 24;
+    var h = wrapper.clientHeight - 24;
+    canvas.width = Math.max(w, 200);
+    canvas.height = Math.max(h, 100);
+    ctx.fillStyle = 'var(--bg-panel)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-faint').trim();
+    ctx.font = '14px Microsoft YaHei';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('请选择地图', canvas.width / 2, canvas.height / 2);
+    return;
+  }
+
+  /* 计算画布尺寸：保持地图宽高比，适配容器 */
+  var maxW = wrapper.clientWidth - 24;
+  var maxH = wrapper.clientHeight - 24;
+  var imgRatio = mapImage.width / mapImage.height;
+  var w, h;
+
+  if (maxW / maxH > imgRatio) {
+    h = maxH;
+    w = Math.round(h * imgRatio);
+  } else {
+    w = maxW;
+    h = Math.round(w / imgRatio);
+  }
+
+  w = Math.max(w, 100);
+  h = Math.max(h, 60);
+  canvas.width = w;
+  canvas.height = h;
+
+  /* 坐标映射 */
+  var maxX = mapMaxX;
+  var maxY = mapMaxY;
+
+  function toPixelX(cx) { return (cx / maxX) * w; }
+  function toPixelY(cy) { return (1 - cy / maxY) * h; } /* Y轴翻转 */
+
+  /* --- 第1层：地图背景 --- */
+  ctx.drawImage(mapImage, 0, 0, w, h);
+
+  /* --- 第2层：半透明网格 --- */
+  drawGrid(ctx, w, h, maxX, maxY, toPixelX, toPixelY);
+
+  /* 如果没有 rangeData，只绘制背景和网格 */
+  if (!rangeData) {
+    drawMapName(ctx, w);
+    return;
+  }
+
+  /* 解析 rangeData */
+  var fakeX = rangeData.fake_x !== undefined ? rangeData.fake_x : null;
+  var fakeY = rangeData.fake_y !== undefined ? rangeData.fake_y : null;
+  var searchX1 = rangeData.search_x1 !== undefined ? rangeData.search_x1 : null;
+  var searchY1 = rangeData.search_y1 !== undefined ? rangeData.search_y1 : null;
+  var searchX2 = rangeData.search_x2 !== undefined ? rangeData.search_x2 : null;
+  var searchY2 = rangeData.search_y2 !== undefined ? rangeData.search_y2 : null;
+  var recX1 = rangeData.rec_x1 !== undefined ? rangeData.rec_x1 : null;
+  var recY1 = rangeData.rec_y1 !== undefined ? rangeData.rec_y1 : null;
+  var recX2 = rangeData.rec_x2 !== undefined ? rangeData.rec_x2 : null;
+  var recY2 = rangeData.rec_y2 !== undefined ? rangeData.rec_y2 : null;
+  var highProbPoints = rangeData.high_prob || [];
+
+  /* --- 第3层：搜索范围红框（±50 正方形）--- */
+  if (searchX1 !== null && searchY1 !== null && searchX2 !== null && searchY2 !== null) {
+    var sx1 = toPixelX(searchX1);
+    var sy1 = toPixelY(searchY2);
+    var sx2 = toPixelX(searchX2);
+    var sy2 = toPixelY(searchY1);
+
+    ctx.strokeStyle = 'rgba(235, 80, 70, 0.7)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.strokeRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+
+    ctx.fillStyle = 'rgba(235, 80, 70, 0.06)';
+    ctx.fillRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+  }
+
+  /* --- 第4层：推荐区域黄色虚线框 + 半透明填充 --- */
+  if (recX1 !== null && recY1 !== null && recX2 !== null && recY2 !== null) {
+    var rx1 = toPixelX(recX1);
+    var ry1 = toPixelY(recY2);
+    var rx2 = toPixelX(recX2);
+    var ry2 = toPixelY(recY1);
+
+    ctx.fillStyle = 'rgba(224, 184, 74, 0.10)';
+    ctx.fillRect(rx1, ry1, rx2 - rx1, ry2 - ry1);
+
+    ctx.strokeStyle = 'rgba(224, 184, 74, 0.6)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(rx1, ry1, rx2 - rx1, ry2 - ry1);
+    ctx.setLineDash([]);
+  }
+
+  /* --- 第5层：高概率白点（带发光效果）--- */
+  for (var i = 0; i < highProbPoints.length; i++) {
+    var pt = highProbPoints[i];
+    var px = toPixelX(pt.x);
+    var py = toPixelY(pt.y);
+
+    /* 外发光 */
+    var glow = ctx.createRadialGradient(px, py, 0, px, py, 10);
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.6)');
+    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(px, py, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* 实心白点 */
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.arc(px, py, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* --- 第6层：假坐标金色圆点 + 光晕 --- */
+  if (fakeX !== null && fakeY !== null) {
+    var fpx = toPixelX(fakeX);
+    var fpy = toPixelY(fakeY);
+
+    /* 光晕 */
+    var halo = ctx.createRadialGradient(fpx, fpy, 0, fpx, fpy, 16);
+    halo.addColorStop(0, 'rgba(255, 215, 0, 0.5)');
+    halo.addColorStop(1, 'rgba(255, 215, 0, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(fpx, fpy, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* 金色实心圆 */
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.95)';
+    ctx.beginPath();
+    ctx.arc(fpx, fpy, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* 描边 */
+    ctx.strokeStyle = 'rgba(180, 140, 0, 0.8)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(fpx, fpy, 5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    /* --- 第7层：坐标标注文字 --- */
+    var label = '(' + fakeX + ', ' + fakeY + ')';
+    ctx.font = '11px Microsoft YaHei';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+
+    /* 文字阴影 */
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillText(label, fpx + 9, fpy - 1);
+    /* 文字 */
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.95)';
+    ctx.fillText(label, fpx + 8, fpy - 2);
+  }
+
+  /* --- 第8层：地图名称（左上角）--- */
+  drawMapName(ctx, w);
+}
+
+/* ===== 绘制网格辅助线 ===== */
+function drawGrid(ctx, w, h, maxX, maxY, toPixelX, toPixelY) {
+  ctx.strokeStyle = 'rgba(196, 163, 90, 0.06)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([]);
+
+  /* 横线 */
+  var stepY = Math.max(1, Math.round(maxY / 10));
+  for (var cy = 0; cy <= maxY; cy += stepY) {
+    var py = toPixelY(cy);
+    ctx.beginPath();
+    ctx.moveTo(0, py);
+    ctx.lineTo(w, py);
+    ctx.stroke();
+  }
+
+  /* 竖线 */
+  var stepX = Math.max(1, Math.round(maxX / 10));
+  for (var cx = 0; cx <= maxX; cx += stepX) {
+    var px = toPixelX(cx);
+    ctx.beginPath();
+    ctx.moveTo(px, 0);
+    ctx.lineTo(px, h);
+    ctx.stroke();
+  }
+}
+
+/* ===== 绘制地图名称 ===== */
+function drawMapName(ctx, w) {
+  var name = '';
+  for (var i = 0; i < mapList.length; i++) {
+    if (mapList[i].id === currentMapId) {
+      name = mapList[i].name;
+      break;
+    }
+  }
+  if (!name) return;
+
+  ctx.font = '12px Microsoft YaHei';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+
+  /* 背景 */
+  var textW = ctx.measureText(name).width;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+  ctx.fillRect(4, 4, textW + 8, 18);
+
+  /* 文字 */
+  ctx.fillStyle = 'rgba(196, 163, 90, 0.85)';
+  ctx.fillText(name, 8, 7);
+}

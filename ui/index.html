@@ -2,418 +2,348 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="css/theme.css">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
-  /* ===== Dark Theme — 墨夜金丝 ===== */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); }
+
   body {
     font-family: 'Microsoft YaHei', sans-serif;
-    --bg: #0c0c0f;
-    --bg-expired: #140a0a;
-    --border: rgba(196,163,90,0.22);
-    --border-expired: rgba(235,110,100,0.3);
-    --shadow: 0 8px 32px rgba(0,0,0,0.7), 0 0 1px rgba(196,163,90,0.1);
-    --glow: rgba(196,163,90,0.06);
-    --glow-before: rgba(196,163,90,0.05);
-    --glow-expired: rgba(235,110,100,0.06);
-    --name-color: rgba(224,192,100,0.85);
-    --time-color: #e0b84a;
-    --time-glow: rgba(224,184,74,0.3);
-    --time-expired: #ef6b5b;
-    --time-expired-glow: rgba(239,107,91,0.4);
-    --text: rgba(220,210,190,0.55);
-    --text-dim: rgba(220,210,190,0.38);
-    --text-faint: rgba(220,210,190,0.16);
-    --divider: rgba(196,163,90,0.18);
-    --input-border: rgba(220,210,190,0.08);
-    --close-border: rgba(196,163,90,0.2);
-    --close-color: rgba(196,163,90,0.4);
-    --cb-border: rgba(196,163,90,0.28);
-    --cb-bg: rgba(0,0,0,0.3);
-    --cb-checked-bg: rgba(224,184,74,0.15);
-    --cb-checked-border: rgba(224,184,74,0.55);
-    --cb-mark: rgba(224,192,100,0.9);
-    --btn-bg: rgba(255,255,255,0.03);
-    --btn-border: rgba(196,163,90,0.12);
     background: var(--bg);
-    padding: 14px 16px 10px;
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
     user-select: none;
-    overflow-y: auto;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow), inset 0 1px 0 var(--glow);
-    position: relative;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* ===== Topbar ===== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    background: var(--topbar-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0 12px;
+    gap: 12px;
+    cursor: move;
+    flex-shrink: 0;
     transition: background 0.3s, border-color 0.3s;
   }
 
-  /* ===== Light Theme — 宣纸洒金 ===== */
-  body.light {
-    --bg: #f2ebe0;
-    --bg-expired: #f0dbd8;
-    --border: rgba(100,80,30,0.22);
-    --border-expired: rgba(195,80,70,0.28);
-    --shadow: 0 6px 24px rgba(80,60,30,0.1), 0 0 1px rgba(150,120,60,0.08);
-    --glow: rgba(196,163,90,0.08);
-    --glow-before: rgba(196,163,90,0.06);
-    --glow-expired: rgba(195,80,70,0.06);
-    --name-color: #6b5410;
-    --time-color: #6b5410;
-    --time-glow: rgba(107,84,16,0.1);
-    --time-expired: #c44030;
-    --time-expired-glow: rgba(196,64,48,0.18);
-    --text: rgba(40,30,10,0.82);
-    --text-dim: rgba(40,30,10,0.65);
-    --text-faint: rgba(40,30,10,0.45);
-    --divider: rgba(100,80,30,0.18);
-    --input-border: rgba(70,60,40,0.15);
-    --close-border: rgba(100,80,30,0.35);
-    --close-color: rgba(100,80,30,0.65);
-    --cb-border: rgba(100,80,30,0.35);
-    --cb-bg: rgba(0,0,0,0.04);
-    --cb-checked-bg: rgba(107,84,16,0.15);
-    --cb-checked-border: rgba(107,84,16,0.5);
-    --cb-mark: rgba(80,60,10,0.9);
-    --btn-bg: rgba(0,0,0,0.04);
-    --btn-border: rgba(70,60,40,0.15);
-  }
-
-  body::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: radial-gradient(ellipse at 50% 20%, var(--glow-before) 0%, transparent 70%);
-    pointer-events: none;
-    z-index: 0;
-    border-radius: 10px;
-    transition: background 0.3s;
-  }
-
-  body > * { position: relative; z-index: 1; }
-
-  body.expired {
-    background: var(--bg-expired);
-    border-color: var(--border-expired);
-  }
-
-  body.expired::before {
-    background: radial-gradient(ellipse at 50% 20%, var(--glow-expired) 0%, transparent 70%);
-  }
-
-  .close-btn {
-    width: 20px; height: 20px;
-    background: none;
-    border: 1px solid var(--close-border);
-    border-radius: 50%;
-    color: var(--close-color);
-    font-size: 11px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-  .close-btn:hover {
-    color: rgba(229,115,115,0.8);
-    border-color: rgba(229,115,115,0.35);
-    background: rgba(229,115,115,0.08);
-  }
-  .close-btn:active {
-    transform: scale(0.9);
-  }
-
-  .title-bar {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    margin-bottom: 4px;
-  }
-
-  .timer-name {
-    text-align: center;
+  .topbar-title {
     font-size: 13px;
     font-weight: 700;
-    color: var(--name-color);
-    letter-spacing: 3px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    flex-shrink: 0;
+  }
+
+  .topbar-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  /* 打坐计时 */
+  .topbar-timer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .topbar-timer-label {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .topbar-timer-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+    min-width: 42px;
+    text-align: center;
+  }
+  .light .topbar-timer-value {
+    color: var(--gold);
+  }
+
+  .topbar-timer-btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: var(--gold-dim);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    line-height: 1.2;
+  }
+  .topbar-timer-btn:hover {
+    background: var(--btn-hover-bg);
+    border-color: var(--border-hover);
+    color: var(--gold);
+  }
+  .topbar-timer-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* 在线时长 */
+  .topbar-uptime {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .topbar-spacer {
     flex: 1;
   }
 
-  .timer-time {
-    font-size: 36px;
-    font-weight: 700;
-    text-align: center;
-    line-height: 1.15;
-    color: var(--time-color);
-    letter-spacing: 2px;
-    font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 24px var(--time-glow), 0 0 6px var(--time-glow);
-    transition: color 0.5s ease, text-shadow 0.5s ease;
+  /* 操作按钮 */
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
   }
 
-  body.expired .timer-time {
-    color: var(--time-expired);
-    text-shadow: 0 0 24px var(--time-expired-glow), 0 0 6px var(--time-expired-glow);
-    animation: pulse-red 1.5s ease-in-out infinite;
-  }
-
-  body.countup-mode .timer-time {
-    color: var(--text);
-    text-shadow: none;
-  }
-
-  @keyframes pulse-red {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.55; }
-  }
-
-  .divider {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--divider), transparent);
-    margin: 8px 0;
-  }
-
-  .pin-btn {
-    width: 20px; height: 20px;
+  .topbar-icon-btn {
+    width: 26px;
+    height: 26px;
     background: none;
-    border: 1px solid var(--close-border);
+    border: 1px solid var(--btn-border);
     border-radius: 50%;
-    color: var(--close-color);
-    font-size: 11px;
+    color: var(--text-dim);
+    font-size: 12px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: all 0.2s;
     line-height: 1;
-    flex-shrink: 0;
   }
-  .pin-btn:hover {
-    color: var(--name-color);
-    border-color: var(--cb-checked-border);
+  .topbar-icon-btn:hover {
+    color: var(--gold);
+    border-color: var(--border-hover);
+    background: var(--bg-hover);
   }
-  .pin-btn:active {
+  .topbar-icon-btn:active {
     transform: scale(0.9);
   }
-  .pin-btn.pinned {
-    color: rgba(235,110,100,0.85);
-    border-color: rgba(235,110,100,0.35);
-    background: rgba(235,110,100,0.08);
+  .topbar-icon-btn.pinned {
+    color: var(--gold-bright);
+    border-color: var(--gold-dim);
+    background: var(--bg-active);
   }
-  .pin-btn svg {
-    width: 10px; height: 10px;
+  .light .topbar-icon-btn.pinned {
+    color: var(--gold);
   }
 
-  .history { margin-top: 2px; }
+  .topbar-icon-btn svg {
+    width: 12px;
+    height: 12px;
+  }
 
-  .history-title {
-    font-size: 10px;
+  .topbar-close:hover {
+    color: rgba(229,115,115,0.8);
+    border-color: rgba(229,115,115,0.35);
+    background: rgba(229,115,115,0.06);
+  }
+
+  /* ===== Main Layout ===== */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ===== Sidebar ===== */
+  .sidebar {
+    width: 120px;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 8px 0;
+    gap: 2px;
+    flex-shrink: 0;
+    transition: background 0.3s, border-color 0.3s;
+  }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    font-size: 12px;
     color: var(--text-dim);
-    letter-spacing: 1px;
-    margin-bottom: 2px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.2s;
+    gap: 8px;
   }
-
-  .history-item {
-    font-size: 10px;
+  .sidebar-item:hover {
     color: var(--text);
-    line-height: 1.7;
+    background: var(--bg-hover);
   }
-  .history-item .time { color: var(--name-color); opacity: 0.5; }
-  .history-item .elapsed { color: var(--time-color); opacity: 0.6; }
+  .sidebar-item.active {
+    color: var(--gold);
+    background: var(--sidebar-active-bg);
+    border-left-color: var(--sidebar-active-border);
+  }
+  .sidebar-item svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
 
-  .no-history {
-    font-size: 10px;
-    color: var(--text-dim);
-    text-align: center;
+  /* ===== Content ===== */
+  .content {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
   }
 
-  /* ===== Edge Resize Handles ===== */
-  .resize-handle {
-    position: fixed;
-    z-index: 999;
+  .content-page {
+    display: none;
+    padding: 20px;
+    height: 100%;
+    overflow-y: auto;
   }
-  .resize-r {
-    top: 0; right: 0; width: 5px; height: 100%;
-    cursor: ew-resize;
+  .content-page.active {
+    display: block;
   }
-  .resize-b {
-    left: 0; bottom: 0; width: 100%; height: 5px;
-    cursor: ns-resize;
+
+  .page-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-faint);
+    gap: 12px;
   }
-  .resize-rb {
-    right: 0; bottom: 0; width: 12px; height: 12px;
-    cursor: nwse-resize;
+  .page-placeholder svg {
+    width: 40px;
+    height: 40px;
+    opacity: 0.4;
+  }
+  .page-placeholder-text {
+    font-size: 14px;
+    letter-spacing: 2px;
   }
 </style>
 </head>
 <body>
-  <div class="title-bar">
-    <button class="pin-btn pinned" id="pinBtn" onclick="togglePin()">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
-    </button>
-    <div class="timer-name" id="nameDisplay"></div>
-    <button class="close-btn" onclick="hideTimer()">✕</button>
+
+  <!-- 顶栏 -->
+  <div class="topbar">
+    <span class="topbar-title">梦幻西游</span>
+    <div class="topbar-sep"></div>
+    <div class="topbar-timer">
+      <span class="topbar-timer-label">打坐</span>
+      <span class="topbar-timer-value" id="timerDisplay">00:00</span>
+      <button class="topbar-timer-btn" id="timerToggleBtn" onclick="toggleTimer()">开始</button>
+      <button class="topbar-timer-btn" onclick="resetTimer()">重置</button>
+    </div>
+    <div class="topbar-sep"></div>
+    <span class="topbar-uptime" id="uptimeDisplay">在线 00:00:00</span>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" id="pinBtn" onclick="togglePin()" title="置顶">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+      </button>
+      <button class="topbar-icon-btn" id="themeBtn" onclick="toggleTheme()" title="主题">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      </button>
+      <button class="topbar-icon-btn" onclick="minimizeTray()" title="最小化">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button class="topbar-icon-btn topbar-close" onclick="closeWindow()" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+      </button>
+    </div>
   </div>
-  <div class="timer-time" id="timeDisplay">--:--</div>
-  <div class="divider"></div>
-  <div class="history" id="historyArea">
-    <div class="no-history">暂无记录</div>
+
+  <!-- 主体 -->
+  <div class="main">
+    <!-- 侧栏 -->
+    <div class="sidebar">
+      <div class="sidebar-item" data-page="daily" onclick="switchPage('daily')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z"/></svg>
+        日常
+      </div>
+      <div class="sidebar-item" data-page="yecha" onclick="switchPage('yecha')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L1 21h22L12 2zm0 4l7.53 13H4.47L12 6z"/></svg>
+        夜叉
+      </div>
+      <div class="sidebar-item" data-page="paohuan" onclick="switchPage('paohuan')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        跑环
+      </div>
+      <div class="sidebar-item" data-page="fengyao" onclick="switchPage('fengyao')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm0-4h-2V7h2v8z"/></svg>
+        封妖
+      </div>
+      <div class="sidebar-item active" data-page="ghost" onclick="switchPage('ghost')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a9 9 0 0 0-9 9v7c0 1.66 1.34 3 3 3h1v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-2v8h1c1.66 0 3-1.34 3-3v-7a9 9 0 0 0-9-9z"/></svg>
+        抓鬼
+      </div>
+      <div class="sidebar-item" data-page="account" onclick="switchPage('account')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        账号
+      </div>
+    </div>
+
+    <!-- 内容区 -->
+    <div class="content">
+      <div class="content-page" id="page-daily">
+        <div class="page-placeholder">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
+          <span class="page-placeholder-text">开发中</span>
+        </div>
+      </div>
+      <div class="content-page" id="page-yecha">
+        <div class="page-placeholder">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L1 21h22L12 2z"/></svg>
+          <span class="page-placeholder-text">开发中</span>
+        </div>
+      </div>
+      <div class="content-page" id="page-paohuan">
+        <div class="page-placeholder">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          <span class="page-placeholder-text">开发中</span>
+        </div>
+      </div>
+      <div class="content-page" id="page-fengyao">
+        <div class="page-placeholder">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm0-4h-2V7h2v8z"/></svg>
+          <span class="page-placeholder-text">开发中</span>
+        </div>
+      </div>
+      <div class="content-page active" id="page-ghost">
+        <div id="ghostContent">加载中...</div>
+      </div>
+      <div class="content-page" id="page-account">
+        <div class="page-placeholder">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <span class="page-placeholder-text">开发中</span>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="resize-handle resize-r" data-dir="r"></div>
-  <div class="resize-handle resize-b" data-dir="b"></div>
-  <div class="resize-handle resize-rb" data-dir="rb"></div>
 
-<script>
-  var timerState = {
-    name: '',
-    cooldownSecs: 0,
-    mode: 'countdown',
-    remainSecs: 0,
-    running: false,
-    startTime: null,
-    intervalId: null,
-    history: []
-  };
-
-  function setTheme(theme) {
-    if (theme === 'light') {
-      document.body.classList.add('light');
-    } else {
-      document.body.classList.remove('light');
-    }
-  }
-
-  function initTimer(name, cooldownSecs, mode) {
-    timerState.name = name;
-    timerState.cooldownSecs = cooldownSecs;
-    timerState.mode = mode || 'countdown';
-    document.getElementById('nameDisplay').innerText = name;
-    document.title = name;
-    if (timerState.mode === 'countup') {
-      document.body.classList.add('countup-mode');
-    }
-  }
-
-  function onHotkey() {
-    if (timerState.running && timerState.startTime) {
-      var elapsed = Math.round((Date.now() - timerState.startTime) / 1000);
-      var now = new Date();
-      var timeStr = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
-      var elapsedMin = Math.floor(elapsed / 60);
-      var elapsedSec = elapsed % 60;
-      var elapsedStr = pad(elapsedMin) + ':' + pad(elapsedSec);
-      timerState.history.unshift({ time: timeStr, elapsed: elapsedStr });
-      if (timerState.history.length > 3) timerState.history.pop();
-      renderHistory();
-    }
-
-    if (timerState.mode === 'countdown') {
-      timerState.remainSecs = timerState.cooldownSecs;
-      document.body.classList.remove('countup-mode');
-    } else {
-      timerState.remainSecs = 0;
-      document.body.classList.add('countup-mode');
-    }
-    timerState.running = true;
-    timerState.startTime = Date.now();
-    document.body.classList.remove('expired');
-
-    if (timerState.intervalId) clearInterval(timerState.intervalId);
-    timerState.intervalId = setInterval(function() { tick(); }, 1000);
-
-    updateDisplay();
-  }
-
-  function tick() {
-    if (timerState.mode === 'countdown') {
-      timerState.remainSecs--;
-      if (timerState.remainSecs <= 0) {
-        timerState.remainSecs = 0;
-        timerState.running = false;
-        document.body.classList.add('expired');
-        clearInterval(timerState.intervalId);
-        timerState.intervalId = null;
-      }
-    } else {
-      timerState.remainSecs++;
-    }
-    updateDisplay();
-  }
-
-  function updateDisplay() {
-    var mins = Math.floor(timerState.remainSecs / 60);
-    var secs = timerState.remainSecs % 60;
-    document.getElementById('timeDisplay').innerText = pad(mins) + ':' + pad(secs);
-  }
-
-  function renderHistory() {
-    var area = document.getElementById('historyArea');
-    if (timerState.history.length === 0) {
-      area.innerHTML = '<div class="no-history">暂无记录</div>';
-      return;
-    }
-    var html = '<div class="history-title">记录</div>';
-    for (var i = 0; i < timerState.history.length; i++) {
-      var h = timerState.history[i];
-      html += '<div class="history-item"><span class="time">' + h.time + '</span>  用时 <span class="elapsed">' + h.elapsed + '</span></div>';
-    }
-    area.innerHTML = html;
-  }
-
-  function pad(n) { return n < 10 ? '0' + n : '' + n; }
-
-  var pinned = true;
-
-  function togglePin() {
-    pinned = !pinned;
-    var btn = document.getElementById('pinBtn');
-    if (pinned) {
-      btn.classList.add('pinned');
-    } else {
-      btn.classList.remove('pinned');
-    }
-    pywebview.api.set_always_on_top(pinned);
-  }
-
-  function hideTimer() {
-    pywebview.api.hide_window();
-  }
-
-  /* ===== Edge Resize ===== */
-  (function() {
-    var handles = document.querySelectorAll('.resize-handle');
-    var dragging = null;
-    var startX, startY, startW, startH;
-
-    handles.forEach(function(h) {
-      h.addEventListener('mousedown', function(e) {
-        e.preventDefault();
-        dragging = h.getAttribute('data-dir');
-        startX = e.screenX;
-        startY = e.screenY;
-        startW = window.innerWidth;
-        startH = window.innerHeight;
-        document.addEventListener('mousemove', onMove);
-        document.addEventListener('mouseup', onUp);
-      });
-    });
-
-    function onMove(e) {
-      if (!dragging) return;
-      var dx = e.screenX - startX;
-      var dy = e.screenY - startY;
-      var w = startW, h = startH;
-      if (dragging === 'r' || dragging === 'rb') w = Math.max(180, startW + dx);
-      if (dragging === 'b' || dragging === 'rb') h = Math.max(160, startH + dy);
-      pywebview.api.resize_window(w, h);
-    }
-
-    function onUp() {
-      dragging = null;
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-    }
-  })();
-</script>
+<script src="js/app.js"></script>
+<script src="js/ghost.js"></script>
 </body>
 </html>

@@ -1,0 +1,100 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - heading "大小鬼省眼工具" [level=1] [ref=e3]
+    - paragraph [ref=e4]: "版本: v1.0.3"
+    - paragraph [ref=e5]: "更新日期: 2024.12.30"
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: "坐标:"
+        - generic [ref=e10]:
+          - spinbutton [ref=e11]
+          - generic:
+            - generic [ref=e12] [cursor=pointer]: 
+            - generic [ref=e13] [cursor=pointer]: 
+        - generic [ref=e15]:
+          - spinbutton [ref=e16]
+          - generic:
+            - generic [ref=e17] [cursor=pointer]: 
+            - generic [ref=e18] [cursor=pointer]: 
+      - generic [ref=e19]:
+        - generic [ref=e20]: "类型:"
+        - generic [ref=e21]:
+          - generic [ref=e22] [cursor=pointer]:
+            - generic [ref=e23]: 
+            - generic [ref=e24]: 小鬼
+          - generic [ref=e25] [cursor=pointer]:
+            - generic [ref=e26]: 
+            - generic [ref=e27]: 大鬼
+      - generic [ref=e28]:
+        - generic [ref=e29]: "地图:"
+        - generic [ref=e30]:
+          - generic [ref=e31] [cursor=pointer]:
+            - generic [ref=e32]: 
+            - generic [ref=e33]: 建邺城
+          - generic [ref=e34] [cursor=pointer]:
+            - generic [ref=e35]: 
+            - generic [ref=e36]: 傲来国
+          - generic [ref=e37] [cursor=pointer]:
+            - generic [ref=e38]: 
+            - generic [ref=e39]: 女儿村
+          - generic [ref=e40] [cursor=pointer]:
+            - generic [ref=e41]: 
+            - generic [ref=e42]: 江南野外
+          - generic [ref=e43] [cursor=pointer]:
+            - generic [ref=e44]: 
+            - generic [ref=e45]: 普陀山
+          - generic [ref=e46] [cursor=pointer]:
+            - generic [ref=e47]: 
+            - generic [ref=e48]: 五庄观
+          - generic [ref=e49] [cursor=pointer]:
+            - generic [ref=e50]: 
+            - generic [ref=e51]: 西梁女国
+          - generic [ref=e52] [cursor=pointer]:
+            - generic [ref=e53]: 
+            - generic [ref=e54]: 宝象国
+          - generic [ref=e55] [cursor=pointer]:
+            - generic [ref=e56]: 
+            - generic [ref=e57]: 朱紫国
+          - generic [ref=e58] [cursor=pointer]:
+            - generic [ref=e59]: 
+            - generic [ref=e60]: 大唐境外
+          - generic [ref=e61] [cursor=pointer]:
+            - generic [ref=e62]: 
+            - generic [ref=e63]: 长寿村
+        - generic [ref=e64]:
+          - generic [ref=e65] [cursor=pointer]:
+            - generic [ref=e66]: 
+            - generic [ref=e67]: 地狱迷宫三层
+          - generic [ref=e68] [cursor=pointer]:
+            - generic [ref=e69]: 
+            - generic [ref=e70]: 女娲神迹
+          - generic [ref=e71] [cursor=pointer]:
+            - generic [ref=e72]: 
+            - generic [ref=e73]: 花果山
+          - generic [ref=e74] [cursor=pointer]:
+            - generic [ref=e75]: 
+            - generic [ref=e76]: 海底迷宫
+          - generic [ref=e77] [cursor=pointer]:
+            - generic [ref=e78]: 
+            - generic [ref=e79]: 麒麟山
+          - generic [ref=e80] [cursor=pointer]:
+            - generic [ref=e81]: 
+            - generic [ref=e82]: 北俱芦洲
+          - generic [ref=e83] [cursor=pointer]:
+            - generic [ref=e84]: 
+            - generic [ref=e85]: 碗子山
+          - generic [ref=e86] [cursor=pointer]:
+            - generic [ref=e87]: 
+            - generic [ref=e88]: 波月洞
+          - generic [ref=e89] [cursor=pointer]:
+            - generic [ref=e90]: 
+            - generic [ref=e91]: 天宫
+      - generic [ref=e92]:
+        - generic [ref=e93]: "预览:"
+        - generic [ref=e94]:
+          - generic [ref=e96] [cursor=pointer]: 开启
+          - paragraph [ref=e98]: (提示：开启后可点击预览图选择坐标)
+      - generic [ref=e100]: "结果:"
+  - generic [ref=e103]:
+    - generic [ref=e104]: 
+    - text: 加载中...

@@ -1,8 +1,26 @@
-.venv/
+# Python
 __pycache__/
-build/
-dist/
-.playwright-mcp/
 *.pyc
-hwnd_debug*.txt
-theme.json
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Build
+dist/
+build/
+*.spec
+
+# Config (user-specific)
+config.json
+
+# Superpowers
+.superpowers/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Screenshots
+screenshot_test*.png
