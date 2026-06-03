@@ -65,6 +65,7 @@ function ghostHtml() {
     + '  <button class="ghost-action-btn secondary" onclick="takeScreenshot()">截图</button>'
     + '  <button class="ghost-action-btn secondary" onclick="pasteImage()">粘贴</button>'
     + '</div>'
+    + '<div id="ghostHint" style="text-align:center;font-size:11px;padding:2px 0;min-height:18px;transition:color 0.3s;"></div>'
     + '<div class="ghost-map-wrapper">'
     + '  <canvas id="ghostCanvas"></canvas>'
     + '</div>';
@@ -208,17 +209,17 @@ function ghostStyles() {
     + '  display: flex;'
     + '  align-items: center;'
     + '  justify-content: center;'
-    + '  padding: 12px;'
+    + '  padding: 6px;'
     + '  overflow: hidden;'
     + '  position: relative;'
+    + '  min-height: 0;'
     + '}'
 
     + '#ghostCanvas {'
-    + '  max-width: 100%;'
-    + '  max-height: 100%;'
     + '  border-radius: 4px;'
     + '  box-shadow: var(--shadow);'
     + '  cursor: crosshair;'
+    + '  display: block;'
     + '}';
 }
 
@@ -343,11 +344,29 @@ function locate() {
     return;
   }
 
+  /* 查找当前地图的坐标范围 */
+  var mapInfo = null;
+  for (var i = 0; i < mapList.length; i++) {
+    if (mapList[i].id === currentMapId) {
+      mapInfo = mapList[i];
+      break;
+    }
+  }
+  if (!mapInfo) return;
+
   try {
     pywebview.api.calculate_range(currentMapId, x, y, ghostType).then(function(jsonStr) {
       var data = JSON.parse(jsonStr);
       lastRangeData = data;
       drawMap(data);
+      /* 更新提示 */
+      var hint = document.getElementById('ghostHint');
+      if (hint) {
+        var search = data.search || {};
+        hint.textContent = '✓ 已定位: (' + x + ', ' + y + ') ' + mapInfo.name +
+          ' | 搜索范围: (' + search.x1 + ',' + search.y1 + ')~(' + search.x2 + ',' + search.y2 + ')';
+        hint.style.color = 'var(--gold)';
+      }
     });
   } catch (e) {}
 }
@@ -413,8 +432,8 @@ function drawMap(rangeData) {
 
   /* 如果没有地图图片，显示提示 */
   if (!mapImage) {
-    var w = wrapper.clientWidth - 24;
-    var h = wrapper.clientHeight - 24;
+    var w = wrapper.clientWidth - 12;
+    var h = wrapper.clientHeight - 12;
     canvas.width = Math.max(w, 200);
     canvas.height = Math.max(h, 100);
     ctx.fillStyle = 'var(--bg-panel)';

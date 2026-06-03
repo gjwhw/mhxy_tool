@@ -42,42 +42,32 @@ function switchPage(pageId) {
 
 /* ===== 打坐计时器 ===== */
 function toggleTimer() {
-  var btn = document.getElementById('timerToggleBtn');
-
-  if (timerState === 'idle') {
-    /* 开始 */
-    timerState = 'running';
-    timerIntervalId = setInterval(function() {
-      timerSeconds++;
-      updateTimerDisplay();
-    }, 1000);
-    btn.textContent = '暂停';
-  } else if (timerState === 'running') {
-    /* 暂停 */
-    timerState = 'paused';
-    clearInterval(timerIntervalId);
-    timerIntervalId = null;
-    btn.textContent = '继续';
-  } else if (timerState === 'paused') {
-    /* 继续 */
-    timerState = 'running';
-    timerIntervalId = setInterval(function() {
-      timerSeconds++;
-      updateTimerDisplay();
-    }, 1000);
-    btn.textContent = '暂停';
-  }
-}
-
-function resetTimer() {
-  timerState = 'idle';
+  /* 重置并开始：停止旧的计时，归零，重新开始 */
   if (timerIntervalId) {
     clearInterval(timerIntervalId);
     timerIntervalId = null;
   }
   timerSeconds = 0;
+  timerState = 'running';
+  timerIntervalId = setInterval(function() {
+    timerSeconds++;
+    updateTimerDisplay();
+  }, 1000);
   updateTimerDisplay();
-  document.getElementById('timerToggleBtn').textContent = '开始';
+  var btn = document.getElementById('timerToggleBtn');
+  if (btn) btn.textContent = '计时中';
+}
+
+function resetTimer() {
+  if (timerIntervalId) {
+    clearInterval(timerIntervalId);
+    timerIntervalId = null;
+  }
+  timerSeconds = 0;
+  timerState = 'idle';
+  document.getElementById('timerDisplay').textContent = '00:00';
+  var btn = document.getElementById('timerToggleBtn');
+  if (btn) btn.textContent = '开始';
 }
 
 function updateTimerDisplay() {
