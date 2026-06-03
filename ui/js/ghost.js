@@ -465,17 +465,21 @@ function drawMap(rangeData) {
     return;
   }
 
-  /* 解析 rangeData */
-  var fakeX = rangeData.fake_x !== undefined ? rangeData.fake_x : null;
-  var fakeY = rangeData.fake_y !== undefined ? rangeData.fake_y : null;
-  var searchX1 = rangeData.search_x1 !== undefined ? rangeData.search_x1 : null;
-  var searchY1 = rangeData.search_y1 !== undefined ? rangeData.search_y1 : null;
-  var searchX2 = rangeData.search_x2 !== undefined ? rangeData.search_x2 : null;
-  var searchY2 = rangeData.search_y2 !== undefined ? rangeData.search_y2 : null;
-  var recX1 = rangeData.rec_x1 !== undefined ? rangeData.rec_x1 : null;
-  var recY1 = rangeData.rec_y1 !== undefined ? rangeData.rec_y1 : null;
-  var recX2 = rangeData.rec_x2 !== undefined ? rangeData.rec_x2 : null;
-  var recY2 = rangeData.rec_y2 !== undefined ? rangeData.rec_y2 : null;
+  /* 解析 rangeData — 兼容两种格式 */
+  var search = rangeData.search || {};
+  var recommend = rangeData.recommend || {};
+  var center = rangeData.center || {};
+
+  var fakeX = center.x !== undefined ? center.x : (rangeData.fake_x !== undefined ? rangeData.fake_x : null);
+  var fakeY = center.y !== undefined ? center.y : (rangeData.fake_y !== undefined ? rangeData.fake_y : null);
+  var searchX1 = search.x1 !== undefined ? search.x1 : (rangeData.search_x1 !== undefined ? rangeData.search_x1 : null);
+  var searchY1 = search.y1 !== undefined ? search.y1 : (rangeData.search_y1 !== undefined ? rangeData.search_y1 : null);
+  var searchX2 = search.x2 !== undefined ? search.x2 : (rangeData.search_x2 !== undefined ? rangeData.search_x2 : null);
+  var searchY2 = search.y2 !== undefined ? search.y2 : (rangeData.search_y2 !== undefined ? rangeData.search_y2 : null);
+  var recX1 = recommend.x1 !== undefined ? recommend.x1 : (rangeData.rec_x1 !== undefined ? rangeData.rec_x1 : null);
+  var recY1 = recommend.y1 !== undefined ? recommend.y1 : (rangeData.rec_y1 !== undefined ? rangeData.rec_y1 : null);
+  var recX2 = recommend.x2 !== undefined ? recommend.x2 : (rangeData.rec_x2 !== undefined ? rangeData.rec_x2 : null);
+  var recY2 = recommend.y2 !== undefined ? recommend.y2 : (rangeData.rec_y2 !== undefined ? rangeData.rec_y2 : null);
   var highProbPoints = rangeData.high_prob || [];
 
   /* --- 第3层：搜索范围红框（±50 正方形）--- */

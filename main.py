@@ -5,6 +5,7 @@ import threading
 import webview
 from PIL import Image, ImageDraw
 import pystray
+import keyboard
 
 from api import ToolboxApi
 from config import load_config, get_theme
@@ -50,9 +51,36 @@ def show_window():
 
 
 def quit_app():
+    keyboard.unhook_all()
     if tray_icon:
         tray_icon.stop()
     os._exit(0)
+
+
+def on_timer_hotkey():
+    """打坐计时器热键：切换开始/暂停。"""
+    if main_window:
+        try:
+            main_window.evaluate_js("toggleTimer()")
+        except Exception:
+            pass
+
+
+def on_reset_hotkey():
+    """打坐计时器热键：重置。"""
+    if main_window:
+        try:
+            main_window.evaluate_js("resetTimer()")
+        except Exception:
+            pass
+
+
+def register_hotkeys():
+    """注册全局热键。"""
+    # F5 = 开始/暂停打坐计时
+    keyboard.add_hotkey('f5', on_timer_hotkey)
+    # F6 = 重置打坐计时
+    keyboard.add_hotkey('f6', on_reset_hotkey)
 
 
 def main():
@@ -71,7 +99,7 @@ def main():
         y=config.get("window_y", 100),
         on_top=config.get("always_on_top", False),
         frameless=True,
-        easy_drag=False,
+        easy_drag=True,
         min_size=(640, 400),
     )
     api.set_window(main_window)
@@ -79,7 +107,7 @@ def main():
     tray_thread = threading.Thread(target=create_tray_icon, daemon=True)
     tray_thread.start()
 
-    webview.start(debug=False, icon=ICON_PATH)
+    webview.start(register_hotkeys, debug=False, icon=ICON_PATH)
 
 
 if __name__ == "__main__":

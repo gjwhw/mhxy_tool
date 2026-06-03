@@ -53,7 +53,17 @@ class ToolboxApi:
         return json.dumps(None)
 
     def take_screenshot(self):
-        """触发区域截图模式。简化版：先返回 None。"""
+        """截取全屏并 OCR 识别坐标。"""
+        try:
+            from PIL import ImageGrab
+            import io
+            import base64
+            img = ImageGrab.grab()
+            coords = ocr_image(img)
+            if coords:
+                return json.dumps({"x": coords[0], "y": coords[1]})
+        except Exception:
+            pass
         return json.dumps(None)
 
     def get_map_image(self, map_id):
