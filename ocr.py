@@ -123,6 +123,15 @@ def extract_map_id_from_text(text: str) -> str | None:
 def _ocr_rapidocr(img: Image.Image) -> str | None:
     """使用 RapidOCR 识别图片文本。"""
     try:
+        # 降低当前线程优先级，避免影响游戏
+        import ctypes
+        THREAD_PRIORITY_BELOW_NORMAL = -1
+        THREAD_PRIORITY_LOWEST = -2
+        ctypes.windll.kernel32.SetThreadPriority(
+            ctypes.windll.kernel32.GetCurrentThread(),
+            THREAD_PRIORITY_LOWEST
+        )
+
         engine = _get_rapidocr_engine()
         if engine is None:
             return None
@@ -171,9 +180,6 @@ def ocr_image_full(img: Image.Image) -> dict | None:
                         "y": coords[1],
                         "map_id": map_id,
                         "ghost_index": ghost_idx,
-                    }
-                        "y": coords[1],
-                        "map_id": map_id,
                     }
         except Exception:
             pass
