@@ -1,18 +1,34 @@
 """OCR 模块 - 识别截图中的坐标数字和地图名称。
 
-使用 rapidocr-onnxruntime，模型自带无需额外下载。
-优化：限制线程数 + 缩小图片，减少游戏卡顿。
+优先使用 Windows 系统 OCR（winocr，零 CPU 占用，不卡游戏），
+备选 RapidOCR（精度更高但需要加载模型）。
 """
 import json
 import re
 from pathlib import Path
 from PIL import Image, ImageEnhance
 
-# OCR 引擎（懒加载）
+# OCR 引擎状态（懒加载）
+_winocr_available = None  # None=未检测, True/False
 _rapidocr_engine = None
 
 # 地图名 → 地图 ID 映射表（懒加载）
 _map_name_to_id: dict[str, str] | None = None
+
+
+def _check_winocr() -> bool:
+    """检查 Windows OCR 是否可用（zh-CN 语言包已安装）。"""
+    global _winocr_available
+    if _winocr_available is None:
+        try:
+            import winocr
+            # 测试一下能不能用
+            test_img = Image.new("RGB", (10, 10), "white")
+            result = winocr.recognize_pil_sync(test_img, lang="zh-CN")
+            _winocr_available = isinstance(result, dict)
+        except Exception:
+            _winocr_available = False
+    return _winocr_available
 
 
 def _get_rapidocr_engine():
@@ -120,18 +136,24 @@ def extract_map_id_from_text(text: str) -> str | None:
     return None
 
 
-def _ocr_rapidocr(img: Image.Image) -> str | None:
-    """使用 RapidOCR 识别图片文本。"""
+def _ocr_winocr(img: Image.Image) -> str | None:
+    """使用 Windows 系统 OCR（零 CPU 占用）。"""
     try:
-        # 降低当前线程优先级，避免影响游戏
-        import ctypes
-        THREAD_PRIORITY_BELOW_NORMAL = -1
-        THREAD_PRIORITY_LOWEST = -2
-        ctypes.windll.kernel32.SetThreadPriority(
-            ctypes.windll.kernel32.GetCurrentThread(),
-            THREAD_PRIORITY_LOWEST
-        )
+        import winocr
+        # winocr 需要 RGB 图片
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+        result = winocr.recognize_pil_sync(img, lang="zh-CN")
+        if isinstance(result, dict) and result.get("text"):
+            return result["text"]
+    except Exception:
+        pass
+    return None
 
+
+def _ocr_rapidocr(img: Image.Image) -> str | None:
+    """使用 RapidOCR 识别图片文本（备选方案）。"""
+    try:
         engine = _get_rapidocr_engine()
         if engine is None:
             return None
@@ -154,12 +176,18 @@ def ocr_image(img: Image.Image) -> tuple[int, int] | None:
 def ocr_image_full(img: Image.Image) -> dict | None:
     """对图片执行 OCR，提取坐标和地图名。
 
-    优化：缩小大图 + 限制线程，减少游戏卡顿。
+    优先 Windows OCR（零 CPU，不卡游戏），失败再用 RapidOCR。
 
     Returns:
         {"x": int, "y": int, "map_id": str|None, "ghost_index": int|None} 或 None
     """
-    # 缩小图片加速识别（坐标数字不需要高分辨率）
+    # 选择 OCR 方案
+    if _check_winocr():
+        ocr_funcs = [_ocr_winocr, _ocr_rapidocr]
+    else:
+        ocr_funcs = [_ocr_rapidocr]
+
+    # 缩小大图加速识别
     max_size = 600
     if img.width > max_size or img.height > max_size:
         ratio = min(max_size / img.width, max_size / img.height)
@@ -167,22 +195,24 @@ def ocr_image_full(img: Image.Image) -> dict | None:
         new_h = int(img.height * ratio)
         img = img.resize((new_w, new_h), Image.LANCZOS)
 
-    for preprocess in (False, True):
-        try:
-            all_text = _ocr_rapidocr(preprocess_image(img) if preprocess else img)
-            if all_text:
-                coords = extract_coords_from_text(all_text)
-                map_id = extract_map_id_from_text(all_text)
-                ghost_idx = extract_ghost_index(all_text)
-                if coords:
-                    return {
-                        "x": coords[0],
-                        "y": coords[1],
-                        "map_id": map_id,
-                        "ghost_index": ghost_idx,
-                    }
-        except Exception:
-            pass
+    for ocr_func in ocr_funcs:
+        for preprocess in (False, True):
+            try:
+                target = preprocess_image(img) if preprocess else img
+                all_text = ocr_func(target)
+                if all_text:
+                    coords = extract_coords_from_text(all_text)
+                    map_id = extract_map_id_from_text(all_text)
+                    ghost_idx = extract_ghost_index(all_text)
+                    if coords:
+                        return {
+                            "x": coords[0],
+                            "y": coords[1],
+                            "map_id": map_id,
+                            "ghost_index": ghost_idx,
+                        }
+            except Exception:
+                pass
 
     return None
 

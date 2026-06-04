@@ -10,6 +10,7 @@ dependencies = [
     "pystray>=0.19.5",
     "pywebview>=6.2.1",
     "rapidocr-onnxruntime>=1.4.4",
+    "winocr>=0.0.15",
 ]
 
 [dependency-groups]
