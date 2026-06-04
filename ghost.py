@@ -115,12 +115,12 @@ def recommend_quadrant(
 ) -> tuple[int, int, int, int]:
     """根据地图和假坐标推荐搜索象限。
 
-    推荐规则（按优先级）：
-    1. 五庄观/普陀山 → 只往小值方向
-    2. 大唐境外 X∈[150,600] → 往右下
-    3. 假坐标 < 50 → 往更小
-    4. 假坐标 > 150 → 往更大
-    5. 默认 → 全范围
+    推荐规则（A/B/C/D 四象限）：
+    A: x < y 且 x > 50 且 y > 50 → 左上（真坐标 x∈[fx-50,fx], y∈[fy,fy+50]）
+    B: x >= 150 且 y >= 150 → 右上（真坐标 x∈[fx,fx+50], y∈[fy,fy+50]）
+    C: x <= 50 且 y <= 50，或五庄观/普陀山 → 左下（真坐标 x∈[fx-50,fx], y∈[fy-50,fy]）
+    D: x > y，或 x >= 150 且 y <= 50 → 右下（真坐标 x∈[fx,fx+50], y∈[fy-50,fy]）
+    默认: 全范围
 
     Args:
         map_id: 地图 ID
@@ -130,21 +130,21 @@ def recommend_quadrant(
     Returns:
         (rx1, ry1, rx2, ry2) 推荐搜索区域
     """
-    # 规则 1: 五庄观/普陀山 → 只往小值方向
-    if map_id in ("wuzhuangguan", "putuoshan"):
-        return (0, 0, fake_x, fake_y)
+    # 规则 C: 五庄观/普陀山 或 x<=50 且 y<=50 → 左下
+    if map_id in ("wuzhuangguan", "putuoshan") or (fake_x <= 50 and fake_y <= 50):
+        return (max(0, fake_x - 50), max(0, fake_y - 50), fake_x, fake_y)
 
-    # 规则 2: 大唐境外 X∈[150,600] → 往右下
-    if map_id == "datang" and 150 <= fake_x <= 600:
-        return (fake_x, 0, fake_x + 50, fake_y)
-
-    # 规则 3: 假坐标 < 50 → 往更小
-    if fake_x < 50 and fake_y < 50:
-        return (0, 0, fake_x, fake_y)
-
-    # 规则 4: 假坐标 > 150 → 往更大
-    if fake_x > 150 and fake_y > 150:
+    # 规则 B: x >= 150 且 y >= 150 → 右上
+    if fake_x >= 150 and fake_y >= 150:
         return (fake_x, fake_y, fake_x + 50, fake_y + 50)
+
+    # 规则 D: x > y，或 x >= 150 且 y <= 50 → 右下
+    if fake_x > fake_y or (fake_x >= 150 and fake_y <= 50):
+        return (fake_x, max(0, fake_y - 50), fake_x + 50, fake_y)
+
+    # 规则 A: x < y 且 x > 50 且 y > 50 → 左上
+    if fake_x < fake_y and fake_x > 50 and fake_y > 50:
+        return (max(0, fake_x - 50), fake_y, fake_x, fake_y + 50)
 
     # 默认: 返回全范围（基于小鬼范围）
     return small_ghost_true_range(fake_x, fake_y, map_id)
@@ -193,12 +193,56 @@ def calculate_range(
     cx = max(0, min(fake_x, max_x_val))
     cy = max(0, min(fake_y, max_y_val))
 
+    # 生成高概率点位：推荐区域内的关键位置
+    high_prob = _generate_high_prob_points(rx1, ry1, rx2, ry2, max_x_val, max_y_val)
+
     return {
         "search": {"x1": x1, "y1": y1, "x2": x2, "y2": y2},
         "recommend": {"x1": rx1, "y1": ry1, "x2": rx2, "y2": ry2},
         "center": {"x": cx, "y": cy},
+        "high_prob": high_prob,
         "map_info": info,
     }
+
+
+def _generate_high_prob_points(
+    rx1: int, ry1: int, rx2: int, ry2: int,
+    max_x: int, max_y: int,
+) -> list[dict[str, int]]:
+    """在推荐区域内生成高概率点位。
+
+    生成推荐区域的中心点、四角点、以及几条边的中点。
+    每个点都钳位到地图边界内。
+    """
+    points = []
+
+    def add_point(px: int, py: int):
+        px = max(0, min(px, max_x))
+        py = max(0, min(py, max_y))
+        # 去重
+        for p in points:
+            if p["x"] == px and p["y"] == py:
+                return
+        points.append({"x": px, "y": py})
+
+    # 中心点（最高概率）
+    cx = (rx1 + rx2) // 2
+    cy = (ry1 + ry2) // 2
+    add_point(cx, cy)
+
+    # 四角
+    add_point(rx1, ry1)
+    add_point(rx1, ry2)
+    add_point(rx2, ry1)
+    add_point(rx2, ry2)
+
+    # 边中点
+    add_point(cx, ry1)
+    add_point(cx, ry2)
+    add_point(rx1, cy)
+    add_point(rx2, cy)
+
+    return points
 
 
 # ────────────────────────────────────────────
