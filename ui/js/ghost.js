@@ -340,11 +340,12 @@ function locate() {
       var data = JSON.parse(jsonStr);
       lastRangeData = data;
       drawMap(data);
-      /* 更新提示 */
+      /* 更新鬼计数和提示 */
+      ghostCount++;
       var hint = document.getElementById('ghostHint');
       if (hint) {
         var search = data.search || {};
-        hint.textContent = '✓ 已定位: (' + x + ', ' + y + ') ' + mapInfo.name +
+        hint.textContent = '✓ 第' + ghostCount + '只鬼 (' + x + ', ' + y + ') ' + mapInfo.name +
           ' | 搜索范围: (' + search.x1 + ',' + search.y1 + ')~(' + search.x2 + ',' + search.y2 + ')';
         hint.style.color = 'var(--gold)';
       }

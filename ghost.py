@@ -193,56 +193,12 @@ def calculate_range(
     cx = max(0, min(fake_x, max_x_val))
     cy = max(0, min(fake_y, max_y_val))
 
-    # 生成高概率点位：推荐区域内的关键位置
-    high_prob = _generate_high_prob_points(rx1, ry1, rx2, ry2, max_x_val, max_y_val)
-
     return {
         "search": {"x1": x1, "y1": y1, "x2": x2, "y2": y2},
         "recommend": {"x1": rx1, "y1": ry1, "x2": rx2, "y2": ry2},
         "center": {"x": cx, "y": cy},
-        "high_prob": high_prob,
         "map_info": info,
     }
-
-
-def _generate_high_prob_points(
-    rx1: int, ry1: int, rx2: int, ry2: int,
-    max_x: int, max_y: int,
-) -> list[dict[str, int]]:
-    """在推荐区域内生成高概率点位。
-
-    生成推荐区域的中心点、四角点、以及几条边的中点。
-    每个点都钳位到地图边界内。
-    """
-    points = []
-
-    def add_point(px: int, py: int):
-        px = max(0, min(px, max_x))
-        py = max(0, min(py, max_y))
-        # 去重
-        for p in points:
-            if p["x"] == px and p["y"] == py:
-                return
-        points.append({"x": px, "y": py})
-
-    # 中心点（最高概率）
-    cx = (rx1 + rx2) // 2
-    cy = (ry1 + ry2) // 2
-    add_point(cx, cy)
-
-    # 四角
-    add_point(rx1, ry1)
-    add_point(rx1, ry2)
-    add_point(rx2, ry1)
-    add_point(rx2, ry2)
-
-    # 边中点
-    add_point(cx, ry1)
-    add_point(cx, ry2)
-    add_point(rx1, cy)
-    add_point(rx2, cy)
-
-    return points
 
 
 # ────────────────────────────────────────────
