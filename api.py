@@ -6,8 +6,8 @@ import io
 from PIL import Image
 
 from ghost import calculate_range, get_map_info, _load_maps
-from ocr import ocr_image
-from screenshot import read_clipboard_image
+from ocr import ocr_image, ocr_image_full
+from screenshot import read_clipboard_image, region_capture_screenshot
 from config import get_theme, set_theme as cfg_set_theme
 
 
@@ -31,40 +31,77 @@ class ToolboxApi:
         return json.dumps(result)
 
     def ocr_from_clipboard(self):
-        """从剪贴板 OCR 识别坐标，返回 JSON。"""
+        """从剪贴板 OCR 识别坐标和地图，返回 JSON。"""
         img = read_clipboard_image()
         if img is None:
             return json.dumps(None)
-        coords = ocr_image(img)
-        if coords:
-            return json.dumps({"x": coords[0], "y": coords[1]})
+        result = ocr_image_full(img)
+        if result and result.get("x") is not None:
+            return json.dumps(result)
         return json.dumps(None)
 
     def ocr_from_base64(self, b64_data):
-        """从 base64 图片数据 OCR 识别坐标。"""
+        """从 base64 图片数据 OCR 识别坐标和地图。"""
         try:
             img_data = base64.b64decode(b64_data)
             img = Image.open(io.BytesIO(img_data))
-            coords = ocr_image(img)
-            if coords:
-                return json.dumps({"x": coords[0], "y": coords[1]})
+            result = ocr_image_full(img)
+            if result and result.get("x") is not None:
+                return json.dumps(result)
         except Exception:
             pass
         return json.dumps(None)
 
     def take_screenshot(self):
-        """截取全屏并 OCR 识别坐标。"""
-        try:
-            from PIL import ImageGrab
-            import io
-            import base64
-            img = ImageGrab.grab()
-            coords = ocr_image(img)
-            if coords:
-                return json.dumps({"x": coords[0], "y": coords[1]})
-        except Exception:
-            pass
-        return json.dumps(None)
+        """区域截图并 OCR 识别坐标。
+
+        先最小化工具箱窗口，然后进入区域选择模式，
+        用户框选包含坐标数字的区域后自动 OCR 识别。
+        结果通过 JS 回调传递给前端。
+        """
+        def on_captured(img):
+            """截图回调：OCR 识别后通过 JS 回调通知前端。"""
+            try:
+                if img is not None:
+                    result = ocr_image_full(img)
+                    if result and result.get("x") is not None and self._window:
+                        x = result["x"]
+                        y = result["y"]
+                        map_id = result.get("map_id")
+
+                        # 构建完整的 JS，直接填值并定位，不依赖复杂的 applyOcrResult
+                        js_code = f'''
+                        (function() {{
+                          var xi = document.getElementById('ghostInputX');
+                          var yi = document.getElementById('ghostInputY');
+                          if (xi) xi.value = {x};
+                          if (yi) yi.value = {y};
+                        '''
+                        if map_id:
+                            js_code += f'''
+                              selectMap('{map_id}');
+                              setTimeout(function() {{ locate(); }}, 600);
+                            '''
+                        else:
+                            js_code += ' locate(); '
+                        js_code += '})();'
+
+                        self._window.evaluate_js(js_code)
+                        return
+                # 识别失败或取消
+                if self._window:
+                    self._window.evaluate_js(
+                        "document.getElementById('ghostHint') && "
+                        "(document.getElementById('ghostHint').textContent='⚠ 未识别到坐标，请重试') && "
+                        "(document.getElementById('ghostHint').style.color='#e0504a')"
+                    )
+            except Exception:
+                pass
+
+        # 截图前不最小化窗口，保持可见
+
+        region_capture_screenshot(on_captured)
+        return json.dumps({"status": "capturing"})
 
     def get_map_image(self, map_id):
         """返回地图图片的 base64 data URL。"""

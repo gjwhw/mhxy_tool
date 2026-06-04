@@ -2,6 +2,7 @@
 import os
 import sys
 import threading
+import ctypes
 import webview
 from PIL import Image, ImageDraw
 import pystray
@@ -9,6 +10,28 @@ import keyboard
 
 from api import ToolboxApi
 from config import load_config, get_theme
+
+
+def ensure_admin():
+    """检查管理员权限，如果不是则请求提权重启。"""
+    try:
+        is_admin = ctypes.windll.shell32.IsUserAnAdmin()
+    except Exception:
+        is_admin = False
+
+    if not is_admin:
+        if getattr(sys, "frozen", False):
+            executable = sys.executable
+            params = ""
+        else:
+            pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+            executable = pythonw if os.path.exists(pythonw) else sys.executable
+            params = f'"{os.path.abspath(sys.argv[0])}"'
+
+        ctypes.windll.shell32.ShellExecuteW(
+            None, "runas", executable, params, None, 0
+        )
+        sys.exit(0)
 
 
 def get_app_dir():
@@ -57,8 +80,8 @@ def quit_app():
     os._exit(0)
 
 
-def on_timer_hotkey():
-    """打坐计时器热键：切换开始/暂停。"""
+def on_meditation_hotkey():
+    """打坐计时器热键：F8 重置为 3 分钟倒计时。"""
     if main_window:
         try:
             main_window.evaluate_js("toggleTimer()")
@@ -66,25 +89,14 @@ def on_timer_hotkey():
             pass
 
 
-def on_reset_hotkey():
-    """打坐计时器热键：重置。"""
-    if main_window:
-        try:
-            main_window.evaluate_js("resetTimer()")
-        except Exception:
-            pass
-
-
 def register_hotkeys():
     """注册全局热键。"""
-    # F5 = 开始/暂停打坐计时
-    keyboard.add_hotkey('f5', on_timer_hotkey)
-    # F6 = 重置打坐计时
-    keyboard.add_hotkey('f6', on_reset_hotkey)
+    keyboard.add_hotkey('f8', on_meditation_hotkey)
 
 
 def main():
     global main_window
+    ensure_admin()
 
     config = load_config()
     api = ToolboxApi()
@@ -93,14 +105,14 @@ def main():
         "梦幻工具箱",
         UI_PATH,
         js_api=api,
-        width=config.get("window_width", 960),
-        height=config.get("window_height", 640),
+        width=config.get("window_width", 420),
+        height=config.get("window_height", 700),
         x=config.get("window_x", 100),
         y=config.get("window_y", 100),
         on_top=config.get("always_on_top", False),
         frameless=True,
         easy_drag=True,
-        min_size=(640, 400),
+        min_size=(300, 300),
     )
     api.set_window(main_window)
 

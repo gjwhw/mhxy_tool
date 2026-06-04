@@ -170,7 +170,7 @@
 
   /* ===== Sidebar ===== */
   .sidebar {
-    width: 120px;
+    width: 72px;
     background: var(--sidebar-bg);
     border-right: 1px solid var(--border);
     display: flex;
@@ -183,14 +183,16 @@
 
   .sidebar-item {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    padding: 10px 14px;
-    font-size: 12px;
+    justify-content: center;
+    padding: 8px 4px;
+    font-size: 10px;
     color: var(--text-dim);
     cursor: pointer;
     border-left: 2px solid transparent;
     transition: all 0.2s;
-    gap: 8px;
+    gap: 3px;
   }
   .sidebar-item:hover {
     color: var(--text);
@@ -261,7 +263,7 @@
     <div class="topbar-timer">
       <span class="topbar-timer-label">打坐</span>
       <span class="topbar-timer-value" id="timerDisplay">00:00</span>
-      <button class="topbar-timer-btn" id="timerToggleBtn" onclick="toggleTimer()">开始</button>
+      <button class="topbar-timer-btn" id="timerToggleBtn" onclick="toggleTimer()">打坐</button>
       <button class="topbar-timer-btn" onclick="resetTimer()">重置</button>
     </div>
     <div class="topbar-sep"></div>

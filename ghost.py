@@ -187,10 +187,16 @@ def calculate_range(
     rx2 = min(rx2, x2)
     ry2 = min(ry2, y2)
 
+    # center 钳位到地图边界，避免标记点画到地图外面
+    max_x_val = info["maxX"]
+    max_y_val = info["maxY"]
+    cx = max(0, min(fake_x, max_x_val))
+    cy = max(0, min(fake_y, max_y_val))
+
     return {
         "search": {"x1": x1, "y1": y1, "x2": x2, "y2": y2},
         "recommend": {"x1": rx1, "y1": ry1, "x2": rx2, "y2": ry2},
-        "center": {"x": fake_x, "y": fake_y},
+        "center": {"x": cx, "y": cy},
         "map_info": info,
     }
 

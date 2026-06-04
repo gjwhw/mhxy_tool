@@ -52,8 +52,7 @@ function ghostHtml() {
     + '    <button class="ghost-type-btn active" id="ghostSmallBtn" onclick="setGhostType(\'small\')">小鬼</button>'
     + '    <button class="ghost-type-btn" id="ghostBigBtn" onclick="setGhostType(\'big\')">大鬼</button>'
     + '  </div>'
-    + '  <div class="ghost-sep"></div>'
-    + '  <div class="ghost-tabs" id="ghostMapTabs"></div>'
+    + '  <select class="ghost-map-select" id="ghostMapSelect" onchange="onMapSelectChange()"></select>'
     + '  <div class="ghost-sep"></div>'
     + '  <div class="ghost-coord-group">'
     + '    <label class="ghost-label">X</label>'
@@ -61,8 +60,8 @@ function ghostHtml() {
     + '    <label class="ghost-label">Y</label>'
     + '    <input type="number" class="ghost-input" id="ghostInputY" min="0" max="999">'
     + '  </div>'
-    + '  <button class="ghost-action-btn" onclick="locate()">定位</button>'
-    + '  <button class="ghost-action-btn secondary" onclick="takeScreenshot()">截图</button>'
+    + '  <button class="ghost-action-btn" onclick="takeScreenshot()">截图</button>'
+    + '  <button class="ghost-action-btn secondary" onclick="locate()">定位</button>'
     + '  <button class="ghost-action-btn secondary" onclick="pasteImage()">粘贴</button>'
     + '</div>'
     + '<div id="ghostHint" style="text-align:center;font-size:11px;padding:2px 0;min-height:18px;transition:color 0.3s;"></div>'
@@ -119,33 +118,16 @@ function ghostStyles() {
     + '  flex-shrink: 0;'
     + '}'
 
-    + '.ghost-tabs {'
-    + '  display: flex;'
-    + '  gap: 4px;'
-    + '  flex-wrap: wrap;'
-    + '  flex: 1;'
-    + '  min-width: 0;'
-    + '}'
-
-    + '.ghost-tab {'
-    + '  padding: 3px 10px;'
-    + '  font-size: 11px;'
-    + '  background: var(--btn-bg);'
-    + '  border: 1px solid var(--btn-border);'
-    + '  color: var(--text-dim);'
-    + '  border-radius: 3px;'
-    + '  cursor: pointer;'
-    + '  white-space: nowrap;'
-    + '  transition: all 0.2s;'
-    + '}'
-    + '.ghost-tab:hover {'
-    + '  background: var(--btn-hover-bg);'
+    + '.ghost-map-select {'
+    + '  padding: 3px 8px;'
+    + '  font-size: 12px;'
+    + '  background: var(--input-bg);'
+    + '  border: 1px solid var(--input-border);'
     + '  color: var(--text);'
-    + '}'
-    + '.ghost-tab.active {'
-    + '  background: var(--btn-primary-bg);'
-    + '  border-color: var(--btn-primary-border);'
-    + '  color: var(--gold);'
+    + '  border-radius: 3px;'
+    + '  outline: none;'
+    + '  cursor: pointer;'
+    + '  max-width: 120px;'
     + '}'
 
     + '.ghost-coord-group {'
@@ -261,17 +243,24 @@ function loadMapList() {
   }
 }
 
-/* ===== 渲染地图标签页 ===== */
+/* ===== 渲染地图下拉选择 ===== */
 function renderMapTabs() {
-  var tabsEl = document.getElementById('ghostMapTabs');
-  if (!tabsEl) return;
+  var selectEl = document.getElementById('ghostMapSelect');
+  if (!selectEl) return;
   var html = '';
   for (var i = 0; i < mapList.length; i++) {
     var m = mapList[i];
-    var cls = 'ghost-tab' + (m.id === currentMapId ? ' active' : '');
-    html += '<span class="' + cls + '" onclick="selectMap(\'' + m.id + '\')">' + m.name + '</span>';
+    var selected = m.id === currentMapId ? ' selected' : '';
+    html += '<option value="' + m.id + '"' + selected + '>' + m.name + '</option>';
   }
-  tabsEl.innerHTML = html;
+  selectEl.innerHTML = html;
+}
+
+/* ===== 下拉选择变更 ===== */
+function onMapSelectChange() {
+  var selectEl = document.getElementById('ghostMapSelect');
+  if (!selectEl) return;
+  selectMap(selectEl.value);
 }
 
 /* ===== 选择地图 ===== */
@@ -279,17 +268,9 @@ function selectMap(mapId) {
   currentMapId = mapId;
   lastRangeData = null;
 
-  /* 更新标签页高亮 */
-  var tabs = document.querySelectorAll('.ghost-tab');
-  for (var i = 0; i < tabs.length; i++) {
-    tabs[i].classList.remove('active');
-  }
-  var allTabs = document.querySelectorAll('.ghost-tab');
-  for (var i = 0; i < allTabs.length; i++) {
-    if (allTabs[i].getAttribute('onclick') === "selectMap('" + mapId + "')") {
-      allTabs[i].classList.add('active');
-    }
-  }
+  /* 更新下拉框选中 */
+  var selectEl = document.getElementById('ghostMapSelect');
+  if (selectEl) selectEl.value = mapId;
 
   /* 更新地图元数据 */
   for (var i = 0; i < mapList.length; i++) {
@@ -400,6 +381,61 @@ function pasteImage() {
 /* ===== 应用 OCR 结果 ===== */
 function applyOcrResult(result) {
   if (!result) return;
+
+  /* 如果识别到了地图 ID，先切换地图 */
+  if (result.map_id) {
+    /* 判断 map_id 属于小鬼还是大鬼，必要时切换鬼类型 */
+    var foundInSmall = false;
+    var foundInBig = false;
+    for (var i = 0; i < mapList.length; i++) {
+      if (mapList[i].id === result.map_id) {
+        if (ghostType === 'small') foundInSmall = true;
+        else foundInBig = true;
+        break;
+      }
+    }
+    /* 如果当前鬼类型找不到，需要切换 */
+    if (!foundInSmall && !foundInBig) {
+      /* 尝试在另一个类型里查找并切换 */
+      try {
+        var otherType = ghostType === 'small' ? 'big' : 'small';
+        pywebview.api.get_maps(otherType).then(function(jsonStr) {
+          var otherMaps = JSON.parse(jsonStr);
+          for (var j = 0; j < otherMaps.length; j++) {
+            if (otherMaps[j].id === result.map_id) {
+              /* 切换鬼类型后重新选择地图 */
+              setGhostType(otherType);
+              /* 等地图列表加载后再选地图 */
+              setTimeout(function() {
+                selectMap(result.map_id);
+                fillCoordsAndLocate(result);
+              }, 300);
+              return;
+            }
+          }
+          /* 两个类型都没找到，只填坐标 */
+          fillCoordsAndLocate(result);
+        });
+        return;
+      } catch (e) {
+        /* 回退：只填坐标 */
+        fillCoordsAndLocate(result);
+        return;
+      }
+    }
+    /* 当前类型找到了，直接选地图 */
+    selectMap(result.map_id);
+    /* 等地图图片加载完再定位 */
+    setTimeout(function() {
+      fillCoordsAndLocate(result);
+    }, 500);
+    return;
+  }
+
+  fillCoordsAndLocate(result);
+}
+
+function fillCoordsAndLocate(result) {
   var xInput = document.getElementById('ghostInputX');
   var yInput = document.getElementById('ghostInputY');
   if (result.x !== undefined) {
