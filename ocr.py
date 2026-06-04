@@ -1,26 +1,38 @@
 """OCR 模块 - 识别截图中的坐标数字和地图名称。
 
-使用 rapidocr-onnxruntime（纯 Python 安装，无需系统级依赖）。
-打包进 exe 后在任何电脑都能直接用，不需要额外安装。
+使用 rapidocr-onnxruntime，模型自带无需额外下载。
+优化：限制线程数 + 缩小图片，减少游戏卡顿。
 """
 import json
 import re
 from pathlib import Path
 from PIL import Image, ImageEnhance
 
-# RapidOCR 引擎（懒加载，首次使用时初始化）
-_ocr_engine = None
+# OCR 引擎（懒加载）
+_rapidocr_engine = None
 
 # 地图名 → 地图 ID 映射表（懒加载）
 _map_name_to_id: dict[str, str] | None = None
 
 
-def _get_engine():
-    global _ocr_engine
-    if _ocr_engine is None:
-        from rapidocr_onnxruntime import RapidOCR
-        _ocr_engine = RapidOCR()
-    return _ocr_engine
+def _get_rapidocr_engine():
+    """获取 RapidOCR 引擎（备选）。"""
+    global _rapidocr_engine
+    if _rapidocr_engine is None:
+        try:
+            import onnxruntime
+            onnxruntime.set_default_logger_verbosity(0)
+            sess_options = onnxruntime.SessionOptions()
+            sess_options.intra_op_num_threads = 1
+            sess_options.inter_op_num_threads = 1
+            sess_options.execution_mode = onnxruntime.ExecutionMode.ORT_SEQUENTIAL
+
+            from rapidocr_onnxruntime import RapidOCR
+            _rapidocr_engine = RapidOCR()
+            _rapidocr_engine._session_options = sess_options
+        except Exception:
+            pass
+    return _rapidocr_engine
 
 
 def _get_map_name_table() -> dict[str, str]:
@@ -34,7 +46,6 @@ def _get_map_name_table() -> dict[str, str]:
         for category in ("small", "big"):
             for m in data.get(category, []):
                 _map_name_to_id[m["name"]] = m["id"]
-                # 同时加入不带"城"/"国"等后缀的简写，提高匹配率
                 short = m["name"].rstrip("城国山村洲洞层")
                 if short and short != m["name"]:
                     _map_name_to_id[short] = m["id"]
@@ -60,7 +71,6 @@ def extract_coords_from_text(text: str) -> tuple[int, int] | None:
         rf"坐标\s*[：:]\s*{num}{comma}{num}",
         rf"\({num}{comma}{num}\)",
         rf"{num}{comma}{num}",
-        # OCR 可能丢失逗号，用连续数字模式：3位数+2~3位数
         rf"(?<!\d)(\d{{2,3}})\s*[,，.。、\s]\s*(\d{{2,3}})(?!\d)",
     ]
 
@@ -78,19 +88,30 @@ def extract_map_id_from_text(text: str) -> str | None:
     """从文本中匹配地图名称，返回地图 ID 或 None。"""
     name_table = _get_map_name_table()
 
-    # 先尝试完整匹配
     for name, map_id in name_table.items():
         if name in text:
             return map_id
 
-    # 再尝试模糊匹配（OCR 可能识别错误，如"建邺"→"建耶"）
-    # 简单的编辑距离容忍：检查是否有 80% 以上的字符重叠
     for name, map_id in name_table.items():
         if len(name) >= 3:
             match_count = sum(1 for c in name if c in text)
             if match_count / len(name) >= 0.7:
                 return map_id
 
+    return None
+
+
+def _ocr_rapidocr(img: Image.Image) -> str | None:
+    """使用 RapidOCR 识别图片文本。"""
+    try:
+        engine = _get_rapidocr_engine()
+        if engine is None:
+            return None
+        result, _ = engine(img)
+        if result:
+            return " ".join([str(item[1]) for item in result])
+    except Exception:
+        pass
     return None
 
 
@@ -105,20 +126,25 @@ def ocr_image(img: Image.Image) -> tuple[int, int] | None:
 def ocr_image_full(img: Image.Image) -> dict | None:
     """对图片执行 OCR，提取坐标和地图名。
 
+    优化：缩小大图 + 限制线程，减少游戏卡顿。
+
     Returns:
         {"x": int, "y": int, "map_id": str|None} 或 None
     """
+    # 缩小图片加速识别（坐标数字不需要高分辨率）
+    max_size = 600
+    if img.width > max_size or img.height > max_size:
+        ratio = min(max_size / img.width, max_size / img.height)
+        new_w = int(img.width * ratio)
+        new_h = int(img.height * ratio)
+        img = img.resize((new_w, new_h), Image.LANCZOS)
+
     for preprocess in (False, True):
         try:
-            engine = _get_engine()
-            target = preprocess_image(img) if preprocess else img
-            result, _ = engine(target)
-            if result:
-                # result 格式: [[bbox, text, confidence], ...]
-                all_text = " ".join([str(item[1]) for item in result])
+            all_text = _ocr_rapidocr(preprocess_image(img) if preprocess else img)
+            if all_text:
                 coords = extract_coords_from_text(all_text)
                 map_id = extract_map_id_from_text(all_text)
-
                 if coords:
                     return {
                         "x": coords[0],
