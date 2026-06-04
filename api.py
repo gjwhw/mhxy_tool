@@ -68,14 +68,16 @@ class ToolboxApi:
                         x = result["x"]
                         y = result["y"]
                         map_id = result.get("map_id")
+                        ghost_idx = result.get("ghost_index")
 
-                        # 构建完整的 JS，直接填值并定位，不依赖复杂的 applyOcrResult
+                        # 构建完整的 JS，直接填值并定位
                         js_code = f'''
                         (function() {{
                           var xi = document.getElementById('ghostInputX');
                           var yi = document.getElementById('ghostInputY');
                           if (xi) xi.value = {x};
                           if (yi) yi.value = {y};
+                          lastGhostIndex = {json.dumps(ghost_idx)};
                         '''
                         if map_id:
                             js_code += f'''

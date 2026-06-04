@@ -2,9 +2,6 @@
 
 var currentPage = 'ghost';
 
-/* ---------- 抓鬼计数 ---------- */
-var ghostCount = 0;
-
 /* ---------- 打坐计时器 ---------- */
 var timerState = 'idle'; /* idle | running | paused */
 var timerSeconds = 0;

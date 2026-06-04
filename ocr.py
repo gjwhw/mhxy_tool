@@ -84,6 +84,25 @@ def extract_coords_from_text(text: str) -> tuple[int, int] | None:
     return None
 
 
+def extract_ghost_index(text: str) -> int | None:
+    """从文本中提取第几只鬼的序号。
+
+    匹配模式：第X只、第X个、X/10 等。
+    """
+    patterns = [
+        r"第\s*(\d{1,2})\s*[只个]",
+        r"(\d{1,2})\s*/\s*10",
+        r"[第当]?\s*[前目]?\s*(\d{1,2})\s*[只个条]",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text)
+        if match:
+            idx = int(match.group(1))
+            if 1 <= idx <= 10:
+                return idx
+    return None
+
+
 def extract_map_id_from_text(text: str) -> str | None:
     """从文本中匹配地图名称，返回地图 ID 或 None。"""
     name_table = _get_map_name_table()
@@ -129,7 +148,7 @@ def ocr_image_full(img: Image.Image) -> dict | None:
     优化：缩小大图 + 限制线程，减少游戏卡顿。
 
     Returns:
-        {"x": int, "y": int, "map_id": str|None} 或 None
+        {"x": int, "y": int, "map_id": str|None, "ghost_index": int|None} 或 None
     """
     # 缩小图片加速识别（坐标数字不需要高分辨率）
     max_size = 600
@@ -145,9 +164,14 @@ def ocr_image_full(img: Image.Image) -> dict | None:
             if all_text:
                 coords = extract_coords_from_text(all_text)
                 map_id = extract_map_id_from_text(all_text)
+                ghost_idx = extract_ghost_index(all_text)
                 if coords:
                     return {
                         "x": coords[0],
+                        "y": coords[1],
+                        "map_id": map_id,
+                        "ghost_index": ghost_idx,
+                    }
                         "y": coords[1],
                         "map_id": map_id,
                     }

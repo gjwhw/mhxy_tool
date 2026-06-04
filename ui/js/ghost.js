@@ -9,6 +9,7 @@ var mapMaxX = 0;               /* 地图最大 X 坐标 */
 var mapMaxY = 0;               /* 地图最大 Y 坐标 */
 var lastRangeData = null;      /* 上次 calculate_range 返回的数据 */
 var ghostInited = false;       /* 是否已初始化 */
+var lastGhostIndex = null;    /* 最近一次OCR识别的鬼序号 */
 
 /* ===== 初始化 ===== */
 function initGhostPage() {
@@ -340,14 +341,17 @@ function locate() {
       var data = JSON.parse(jsonStr);
       lastRangeData = data;
       drawMap(data);
-      /* 更新鬼计数和提示 */
-      ghostCount++;
+      /* 更新提示 */
       var hint = document.getElementById('ghostHint');
       if (hint) {
         var search = data.search || {};
-        hint.innerHTML = '<span style="font-size:20px;font-weight:900;color:var(--gold-bright);text-shadow:0 0 8px rgba(255,215,0,0.5),0 2px 4px rgba(0,0,0,0.5);">' + ghostCount + '</span>' +
-          '<span style="font-size:11px;color:var(--text-dim);">只鬼</span>' +
-          '<span style="font-size:11px;color:var(--text-dim);margin-left:6px;">(' + x + ', ' + y + ') ' + mapInfo.name + '</span>';
+        var indexHtml = '';
+        if (lastGhostIndex !== null) {
+          indexHtml = '<span style="font-size:22px;font-weight:900;color:var(--gold-bright);text-shadow:0 0 8px rgba(255,215,0,0.5),0 2px 4px rgba(0,0,0,0.5);">' + lastGhostIndex + '</span>' +
+            '<span style="font-size:12px;color:var(--text-dim);margin-right:8px;">/10</span>';
+        }
+        hint.innerHTML = indexHtml +
+          '<span style="font-size:11px;color:var(--text-dim);">(' + x + ', ' + y + ') ' + mapInfo.name + '</span>';
         /* 数字弹跳动画 */
         var numEl = hint.querySelector('span');
         if (numEl) {
@@ -355,6 +359,7 @@ function locate() {
           numEl.style.transform = 'scale(1.5)';
           setTimeout(function() { numEl.style.transform = 'scale(1)'; }, 150);
         }
+        lastGhostIndex = null; /* 重置 */
       }
     });
   } catch (e) {}

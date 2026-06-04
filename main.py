@@ -92,6 +92,20 @@ def on_meditation_hotkey():
 def register_hotkeys():
     """注册全局热键。"""
     keyboard.add_hotkey('f8', on_meditation_hotkey)
+    # 后台预加载 OCR 模型，避免截图时首次加载卡顿
+    threading.Thread(target=_preload_ocr, daemon=True).start()
+
+
+def _preload_ocr():
+    """后台预加载 OCR 模型。"""
+    try:
+        from ocr import ocr_image_full
+        from PIL import Image
+        # 用一张小图触发模型加载
+        dummy = Image.new("RGB", (10, 10), "white")
+        ocr_image_full(dummy)
+    except Exception:
+        pass
 
 
 def main():
