@@ -64,7 +64,7 @@ function ghostHtml() {
     + '  <button class="ghost-action-btn secondary" onclick="locate()">定位</button>'
     + '  <button class="ghost-action-btn secondary" onclick="pasteImage()">粘贴</button>'
     + '</div>'
-    + '<div id="ghostHint" style="text-align:center;font-size:11px;padding:2px 0;min-height:18px;transition:color 0.3s;"></div>'
+    + '<div id="ghostHint" style="text-align:center;padding:4px 0;min-height:32px;display:flex;align-items:center;justify-content:center;gap:6px;transition:color 0.3s;"></div>'
     + '<div class="ghost-map-wrapper">'
     + '  <canvas id="ghostCanvas"></canvas>'
     + '</div>';
@@ -345,9 +345,16 @@ function locate() {
       var hint = document.getElementById('ghostHint');
       if (hint) {
         var search = data.search || {};
-        hint.textContent = '✓ 第' + ghostCount + '只鬼 (' + x + ', ' + y + ') ' + mapInfo.name +
-          ' | 搜索范围: (' + search.x1 + ',' + search.y1 + ')~(' + search.x2 + ',' + search.y2 + ')';
-        hint.style.color = 'var(--gold)';
+        hint.innerHTML = '<span style="font-size:20px;font-weight:900;color:var(--gold-bright);text-shadow:0 0 8px rgba(255,215,0,0.5),0 2px 4px rgba(0,0,0,0.5);">' + ghostCount + '</span>' +
+          '<span style="font-size:11px;color:var(--text-dim);">只鬼</span>' +
+          '<span style="font-size:11px;color:var(--text-dim);margin-left:6px;">(' + x + ', ' + y + ') ' + mapInfo.name + '</span>';
+        /* 数字弹跳动画 */
+        var numEl = hint.querySelector('span');
+        if (numEl) {
+          numEl.style.transition = 'transform 0.15s ease';
+          numEl.style.transform = 'scale(1.5)';
+          setTimeout(function() { numEl.style.transform = 'scale(1)'; }, 150);
+        }
       }
     });
   } catch (e) {}
