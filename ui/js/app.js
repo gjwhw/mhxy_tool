@@ -116,7 +116,7 @@ function togglePin() {
     btn.classList.remove('pinned');
   }
   try {
-    pywebview.api.set_always_on_top(pinned);
+    bridge.set_always_on_top(pinned);
   } catch (e) {}
 }
 
@@ -128,7 +128,7 @@ function toggleTheme() {
     setTheme('dark');
   }
   try {
-    pywebview.api.save_theme(currentTheme);
+    bridge.save_theme(currentTheme);
   } catch (e) {}
 }
 
@@ -144,13 +144,13 @@ function setTheme(theme) {
 /* ===== 窗口控制 ===== */
 function minimizeTray() {
   try {
-    pywebview.api.minimize_to_tray();
+    bridge.minimize_to_tray();
   } catch (e) {}
 }
 
 function closeWindow() {
   try {
-    pywebview.api.close_window();
+    bridge.close_window();
   } catch (e) {}
 }
 
@@ -158,18 +158,18 @@ function closeWindow() {
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
 /* ===== 初始化 ===== */
-window.addEventListener('pywebviewready', function() {
-  try {
-    pywebview.api.get_theme().then(function(theme) {
-      setTheme(theme);
-    });
-  } catch (e) {}
-
-  /* 初始化抓鬼页面 */
+function initApp() {
+  bridge.get_theme().then(function(theme) {
+    setTheme(theme);
+  });
   if (typeof initGhostPage === 'function') {
     initGhostPage();
   }
-});
+}
 
-/* 页面加载后启动在线计时 */
+if (isTauri) {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  window.addEventListener('pywebviewready', initApp);
+}
 startUptime();

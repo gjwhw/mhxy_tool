@@ -1,0 +1,91 @@
+/* ===== api-bridge.js — API 适配层 ===== */
+var isTauri = !!(window.__TAURI_INTERNALS__);
+
+var bridge = {
+  get_maps: function(ghostType) {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('get_maps', { ghostType: ghostType })
+        .then(function(arr) { return JSON.stringify(arr); });
+    }
+    return pywebview.api.get_maps(ghostType);
+  },
+  calculate_range: function(mapId, x, y, ghostType) {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('calculate_range', { mapId: mapId, x: x, y: y, ghostType: ghostType })
+        .then(function(obj) { return JSON.stringify(obj); });
+    }
+    return pywebview.api.calculate_range(mapId, x, y, ghostType);
+  },
+  ocr_from_clipboard: function() {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('ocr_from_clipboard')
+        .then(function(obj) { return JSON.stringify(obj); });
+    }
+    return pywebview.api.ocr_from_clipboard();
+  },
+  ocr_from_base64: function(b64Data) {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('ocr_from_base64', { b64Data: b64Data })
+        .then(function(obj) { return JSON.stringify(obj); });
+    }
+    return pywebview.api.ocr_from_base64(b64Data);
+  },
+  take_screenshot: function() {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('take_screenshot')
+        .then(function(obj) { return JSON.stringify(obj); });
+    }
+    return pywebview.api.take_screenshot();
+  },
+  get_map_image: function(mapId) {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('get_map_image', { mapId: mapId });
+    }
+    return pywebview.api.get_map_image(mapId);
+  },
+  set_always_on_top: function(top) {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('set_always_on_top', { top: top });
+    }
+    return pywebview.api.set_always_on_top(top);
+  },
+  set_theme: function(theme) {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('set_theme', { theme: theme });
+    }
+    return pywebview.api.set_theme(theme);
+  },
+  save_theme: function(theme) {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('set_theme', { theme: theme });
+    }
+    return pywebview.api.save_theme(theme);
+  },
+  get_theme: function() {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('get_theme');
+    }
+    return pywebview.api.get_theme();
+  },
+  close_window: function() {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('close_window');
+    }
+    return pywebview.api.close_window();
+  },
+  minimize_to_tray: function() {
+    if (isTauri) {
+      return window.__TAURI_INTERNALS__.invoke('minimize_to_tray');
+    }
+    return pywebview.api.minimize_to_tray();
+  }
+};
+
+/* Tauri 事件监听 */
+if (isTauri) {
+  window.__TAURI_INTERNALS__.listen('hotkey-f8', function(event) {
+    if (typeof toggleTimer === 'function') {
+      toggleTimer();
+    }
+  });
+}

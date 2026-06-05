@@ -230,7 +230,7 @@ function setGhostType(type) {
 /* ===== 加载地图列表 ===== */
 function loadMapList() {
   try {
-    pywebview.api.get_maps(ghostType).then(function(jsonStr) {
+    bridge.get_maps(ghostType).then(function(jsonStr) {
       mapList = JSON.parse(jsonStr);
       renderMapTabs();
       /* 自动选中第一个地图 */
@@ -289,7 +289,7 @@ function selectMap(mapId) {
 function loadMapImage() {
   if (!currentMapId) return;
   try {
-    pywebview.api.get_map_image(currentMapId).then(function(dataUrl) {
+    bridge.get_map_image(currentMapId).then(function(dataUrl) {
       if (!dataUrl || dataUrl === 'null') {
         mapImage = null;
         drawMap(null);
@@ -337,7 +337,7 @@ function locate() {
   if (!mapInfo) return;
 
   try {
-    pywebview.api.calculate_range(currentMapId, x, y, ghostType).then(function(jsonStr) {
+    bridge.calculate_range(currentMapId, x, y, ghostType).then(function(jsonStr) {
       var data = JSON.parse(jsonStr);
       lastRangeData = data;
       drawMap(data);
@@ -368,7 +368,7 @@ function locate() {
 /* ===== 截图 ===== */
 function takeScreenshot() {
   try {
-    pywebview.api.take_screenshot().then(function(result) {
+    bridge.take_screenshot().then(function(result) {
       if (result && result !== 'null') {
         var data = JSON.parse(result);
         if (data) {
@@ -382,7 +382,7 @@ function takeScreenshot() {
 /* ===== 粘贴 ===== */
 function pasteImage() {
   try {
-    pywebview.api.ocr_from_clipboard().then(function(jsonStr) {
+    bridge.ocr_from_clipboard().then(function(jsonStr) {
       var result = JSON.parse(jsonStr);
       if (result) {
         applyOcrResult(result);
@@ -412,7 +412,7 @@ function applyOcrResult(result) {
       /* 尝试在另一个类型里查找并切换 */
       try {
         var otherType = ghostType === 'small' ? 'big' : 'small';
-        pywebview.api.get_maps(otherType).then(function(jsonStr) {
+        bridge.get_maps(otherType).then(function(jsonStr) {
           var otherMaps = JSON.parse(jsonStr);
           for (var j = 0; j < otherMaps.length; j++) {
             if (otherMaps[j].id === result.map_id) {
