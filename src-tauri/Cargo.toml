@@ -1,0 +1,32 @@
+[package]
+name = "mhxy-toolbox"
+version = "0.1.0"
+description = "梦幻西游工具箱 - 抓鬼定位 + 打坐计时"
+authors = ["you"]
+edition = "2021"
+
+[lib]
+name = "mhxy_toolbox_lib"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-clipboard-manager = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+windows = { version = "0.58", features = [
+    "Media_Ocr",
+    "Graphics_Imaging",
+    "Storage_Streams",
+    "Win32_Graphics_Gdi",
+    "Win32_System_DataExchange",
+    "Win32_UI_WindowsAndMessaging",
+    "Foundation",
+] }
+base64 = "0.22"
+regex = "1"
+image = "0.25"

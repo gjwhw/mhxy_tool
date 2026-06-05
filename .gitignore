@@ -25,3 +25,4 @@ Thumbs.db
 
 # Screenshots
 screenshot_test*.png
+src-tauri/target/
