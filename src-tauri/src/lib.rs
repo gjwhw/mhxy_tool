@@ -7,6 +7,10 @@ mod tray;
 
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            tray::setup_tray(app.handle())?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::get_maps,
             commands::calculate_range,
