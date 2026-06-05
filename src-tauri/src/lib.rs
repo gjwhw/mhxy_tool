@@ -19,6 +19,7 @@ pub fn run() {
             commands::get_theme,
             commands::close_window,
             commands::minimize_to_tray,
+            commands::crop_and_ocr,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
