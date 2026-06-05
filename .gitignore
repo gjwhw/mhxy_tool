@@ -17,6 +17,7 @@ config.json
 
 # Superpowers
 .superpowers/
+.worktrees/
 
 # OS
 Thumbs.db
