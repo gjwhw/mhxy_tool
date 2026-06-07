@@ -27,14 +27,20 @@
   .topbar {
     display: flex;
     align-items: center;
-    height: 40px;
+    height: 44px;
     background: var(--topbar-bg);
     border-bottom: 1px solid var(--border);
-    padding: 0 12px;
-    gap: 12px;
+    padding: 0 16px;
+    gap: 16px;
     cursor: move;
     flex-shrink: 0;
     transition: background 0.3s, border-color 0.3s;
+    -webkit-app-region: drag;
+  }
+
+  /* 按钮不可拖动 */
+  .topbar button, .topbar a {
+    -webkit-app-region: no-drag;
   }
 
   .topbar-title {
@@ -104,6 +110,7 @@
     color: var(--text-dim);
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
+    display: none; /* 暂时隐藏，节省空间 */
   }
 
   .topbar-spacer {

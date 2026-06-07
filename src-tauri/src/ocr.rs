@@ -39,19 +39,50 @@ static MAP_NAME_TABLE: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     table
 });
 
+/// 检查 OCR 文本是否为抓鬼任务描述
+/// 抓鬼任务文字固定包含 "钟馗抓鬼" 或 "附近抓" 等关键词
+/// 真实格式如: "钟馗抓鬼(第1个):去 五庄观91,90附近抓午时三刻含掺鬼。"
+pub fn is_ghost_task_text(text: &str) -> bool {
+    let keywords = ["钟馗抓鬼", "附近抓", "捉鬼", "抓鬼"];
+    keywords.iter().any(|k| text.contains(k))
+}
+
 pub fn extract_coords_from_text(text: &str) -> Option<(i32, i32)> {
+    // 先校验是否为抓鬼任务文字，避免误识别桌面其他文字
+    if !is_ghost_task_text(text) {
+        eprintln!("[OCR] 文本非抓鬼任务，跳过坐标提取");
+        return None;
+    }
+
+    // 预处理：统一全角括号和点号为半角
+    let normalized = text
+        .replace('（', "(").replace('）', ")")
+        .replace('。', ".").replace('、', ",");
+
     let patterns = [
+        // 坐标：123，45 或 坐标:123,45
         r"坐标\s*[：:]\s*(\d{1,3})\s*[,，]\s*(\d{1,3})",
+        // 地图名[123,45] 格式（如 藏经阁[16,16]）
+        r"\[(\d{1,3})\s*[,，]\s*(\d{1,3})\]",
+        // (123, 45) 或 (123，45)
         r"\((\d{1,3})\s*[,，]\s*(\d{1,3})\)",
-        r"(\d{1,3})\s*[,，]\s*(\d{1,3})",
-        r"(?<!\d)(\d{2,3})\s*[,，.。、\s]\s*(\d{2,3})(?!\d)",
+        // 123，45 或 123,45（使用单词边界代替 lookbehind）
+        r"(?:^|\D)(\d{1,3})\s*[,，]\s*(\d{1,3})(?:\D|$)",
+        // 地名+数字+逗号+数字（如 五庄观91,90）
+        r"[^\d](\d{2,3})\s*[,，]\s*(\d{2,3})[^\d]",
+        // 10.122 格式（OCR把逗号识别成点号）
+        r"\((\d{1,3})\.(\d{1,3})\)",
+        // 独立的 数字.数字 格式
+        r"(?:^|\D)(\d{1,3})\.(\d{1,3})(?:\D|$)",
     ];
+
     for pat in &patterns {
         if let Ok(re) = Regex::new(pat) {
-            if let Some(caps) = re.captures(text) {
+            if let Some(caps) = re.captures(&normalized) {
                 if let (Some(mx), Some(my)) = (caps.get(1), caps.get(2)) {
                     if let (Ok(x), Ok(y)) = (mx.as_str().parse::<i32>(), my.as_str().parse::<i32>())
                     {
+                        // x 应该是 0-999，y 也应该是 0-999
                         if (0..=999).contains(&x) && (0..=999).contains(&y) {
                             return Some((x, y));
                         }
@@ -177,7 +208,9 @@ pub fn ocr_image_full(img: &DynamicImage) -> Option<OcrResult> {
         };
         if let Some(bytes) = dynamic_image_to_png_bytes(&target) {
             if let Some(text) = ocr_image_bytes(&bytes) {
+                eprintln!("[OCR] 原始识别文本: '{}'", text);
                 if let Some((x, y)) = extract_coords_from_text(&text) {
+                    eprintln!("[OCR] 提取坐标成功: ({}, {})", x, y);
                     return Some(OcrResult {
                         x,
                         y,
@@ -188,6 +221,7 @@ pub fn ocr_image_full(img: &DynamicImage) -> Option<OcrResult> {
             }
         }
     }
+    eprintln!("[OCR] 未找到坐标，返回 None");
     None
 }
 
@@ -197,6 +231,24 @@ mod tests {
 
     #[test]
     fn test_extract_coords() {
+        // 先逐个正则测试 "50，60"
+        let text = "50，60";
+        let patterns = [
+            r"坐标\s*[：:]\s*(\d{1,3})\s*[,，]\s*(\d{1,3})",
+            r"\[(\d{1,3})\s*[,，]\s*(\d{1,3})\]",
+            r"\((\d{1,3})\s*[,，]\s*(\d{1,3})\)",
+            r"(?<!\d)(\d{1,3})\s*[,，]\s*(\d{1,3})(?!\d)",
+        ];
+        for (i, p) in patterns.iter().enumerate() {
+            if let Ok(re) = regex::Regex::new(p) {
+                if let Some(caps) = re.captures(text) {
+                    eprintln!("  pattern[{}] MATCH: caps={:?}, g1={}, g2={}", i, caps, &caps[1], &caps[2]);
+                } else {
+                    eprintln!("  pattern[{}] NO MATCH for '{}'", i, text);
+                }
+            }
+        }
+
         assert_eq!(
             extract_coords_from_text("坐标：123，45"),
             Some((123, 45))

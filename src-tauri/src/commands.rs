@@ -1,10 +1,9 @@
 use base64::Engine;
 use serde_json::json;
 use std::fs;
-use std::io::Cursor;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
-use crate::{config, ghost, ocr, screenshot};
+use crate::{config, ghost, ocr, screenshot, tencent_ocr, baidu_ocr};
 
 #[tauri::command]
 pub fn get_maps(ghost_type: String) -> Result<Vec<ghost::MapEntry>, String> {
@@ -42,31 +41,93 @@ pub fn ocr_from_base64(b64_data: String) -> Result<Option<ocr::OcrResult>, Strin
 }
 
 #[tauri::command]
-pub async fn take_screenshot(app: AppHandle) -> Result<serde_json::Value, String> {
-    let app_handle = app.clone();
+pub async fn take_screenshot() -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let img = screenshot::capture_fullscreen().ok_or("截图失败")?;
+        // 必须找到游戏窗口，没开游戏不截图（避免误识别桌面文字）
+        let mut img = match screenshot::capture_game_window() {
+            Some(img) => {
+                eprintln!("[OCR] 已截取游戏窗口 {}x{}", img.width(), img.height());
+                img
+            }
+            None => {
+                eprintln!("[OCR] 未找到游戏窗口，跳过截图");
+                return Ok(json!(null));
+            }
+        };
 
-        // 转为 PNG bytes
-        let mut png_buf = Cursor::new(Vec::new());
-        img.write_to(&mut png_buf, image::ImageFormat::Png)
-            .map_err(|e| format!("PNG编码失败: {}", e))?;
-        let b64 = base64::engine::general_purpose::STANDARD.encode(png_buf.into_inner());
-        let data_url = format!("data:image/png;base64,{}", b64);
+        // 裁剪右侧面板区域（抓鬼任务面板在游戏窗口右侧约 1/4）
+        // 避免识别到左上角的角色当前坐标干扰
+        let panel_left = img.width() * 3 / 4;
+        if panel_left < img.width() {
+            eprintln!("[OCR] 裁剪右侧面板区域: left={}, width={}", panel_left, img.width() - panel_left);
+            img = img.crop_imm(panel_left, 0, img.width() - panel_left, img.height());
+        }
 
-        // 发送事件到前端
-        app_handle
-            .emit("screenshot-taken", &data_url)
-            .map_err(|e| format!("事件发送失败: {}", e))?;
+        // OCR引擎优先级：百度OCR → 腾讯云OCR → 本地WinRT OCR
+        // 每个 OCR 引擎内部会校验抓鬼关键词，非抓鬼文字直接返回 null
+        let ocr_result = {
+            // 1. 尝试百度OCR
+            eprintln!("[OCR] 尝试百度OCR...");
+            if let Some(result) = baidu_ocr::ocr_image_baidu(&img) {
+                eprintln!("[OCR] 百度OCR成功: x={}, y={}, map_id={:?}, ghost_index={:?}",
+                    result.x, result.y, result.map_id, result.ghost_index);
+                Some(result)
+            } else {
+                // 2. 尝试腾讯云OCR
+                eprintln!("[OCR] 百度OCR失败，尝试腾讯云OCR...");
+                if let Some(result) = tencent_ocr::ocr_image_tencent(&img) {
+                    eprintln!("[OCR] 腾讯云OCR成功: x={}, y={}, map_id={:?}, ghost_index={:?}",
+                        result.x, result.y, result.map_id, result.ghost_index);
+                    Some(result)
+                } else {
+                    // 3. 尝试本地WinRT OCR
+                    eprintln!("[OCR] 腾讯云OCR失败，尝试本地WinRT OCR...");
+                    ocr::ocr_image_full(&img)
+                }
+            }
+        };
 
-        Ok(json!({ "dataUrl": data_url }))
+        if let Some(ocr_result) = ocr_result {
+            return Ok(json!({
+                "x": ocr_result.x,
+                "y": ocr_result.y,
+                "map_id": ocr_result.map_id,
+                "ghost_index": ocr_result.ghost_index,
+            }));
+        }
+
+        eprintln!("[OCR] 所有OCR引擎均未识别到坐标，返回 null");
+        Ok(json!(null))
     })
     .await
     .map_err(|e| format!("任务执行失败: {}", e))?
 }
 
+/// 调试用：返回截图的 base64 图片
 #[tauri::command]
-pub fn get_map_image(map_id: String) -> Result<String, String> {
+pub fn debug_screenshot() -> Result<String, String> {
+
+    use std::io::Cursor;
+    // 优先截取游戏窗口，失败则截全屏
+    let img = match screenshot::capture_game_window() {
+        Some(img) => {
+            eprintln!("[debug_screenshot] 截取游戏窗口 {}x{}", img.width(), img.height());
+            img
+        }
+        None => {
+            eprintln!("[debug_screenshot] 未找到游戏窗口，截取全屏");
+            screenshot::capture_fullscreen().ok_or("截图失败")?
+        }
+    };
+    eprintln!("[debug_screenshot] 最终截图尺寸: {}x{}", img.width(), img.height());
+    let mut buf = Vec::new();
+    img.write_to(&mut Cursor::new(&mut buf), image::ImageFormat::Png)
+        .map_err(|e| format!("PNG编码失败: {}", e))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(&buf))
+}
+
+#[tauri::command]
+pub fn get_map_image(app: AppHandle, map_id: String) -> Result<String, String> {
     let maps = ghost::load_maps();
     let entry = maps
         .values()
@@ -74,14 +135,39 @@ pub fn get_map_image(map_id: String) -> Result<String, String> {
         .find(|m| m.id == map_id)
         .ok_or_else(|| format!("未找到地图: {}", map_id))?;
 
-    let img_path = std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(|p| p.to_path_buf()))
-        .unwrap_or_else(|| std::path::PathBuf::from("."))
-        .join("data")
-        .join("maps")
-        .join(&entry.file);
+    // 尝试多个路径定位 data/maps/ 目录
+    let candidates = [
+        // 1. exe 同目录（发布版：exe 和 data/ 在一起）
+        std::env::current_exe().ok().and_then(|exe| exe.parent().map(|p| p.to_path_buf())),
+        // 2. 向上 3 级（dev 模式：src-tauri/target/debug/ → 项目根）
+        std::env::current_exe().ok().and_then(|exe| {
+            exe.parent()
+                .and_then(|p| p.parent())
+                .and_then(|p| p.parent())
+                .and_then(|p| p.parent())
+                .map(|p| p.to_path_buf())
+        }),
+        // 3. 当前工作目录
+        std::env::current_dir().ok(),
+        // 4. Tauri 资源目录
+        app.path().resource_dir().ok(),
+    ];
 
+    let mut img_path = None;
+    for base in candidates.iter().flatten() {
+        let p = base.join("data").join("maps").join(&entry.file);
+        if p.exists() {
+            img_path = Some(p);
+            break;
+        }
+    }
+
+    let img_path = img_path.ok_or_else(|| {
+        let searched: Vec<String> = candidates.iter()
+            .filter_map(|c| c.as_ref().map(|p| p.join("data/maps").display().to_string()))
+            .collect();
+        format!("找不到地图图片: {}, 搜索路径: {}", entry.file, searched.join("; "))
+    })?;
     let bytes = fs::read(&img_path).map_err(|e| format!("读取地图图片失败: {}: {}", img_path.display(), e))?;
 
     // 根据扩展名判断 MIME

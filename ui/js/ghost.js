@@ -64,8 +64,13 @@ function ghostHtml() {
     + '  <button class="ghost-action-btn" onclick="takeScreenshot()">截图</button>'
     + '  <button class="ghost-action-btn secondary" onclick="locate()">定位</button>'
     + '  <button class="ghost-action-btn secondary" onclick="pasteImage()">粘贴</button>'
+    + '  <button class="ghost-action-btn secondary" onclick="debugScreenshot()">调试</button>'
     + '</div>'
     + '<div id="ghostHint" style="text-align:center;padding:4px 0;min-height:32px;display:flex;align-items:center;justify-content:center;gap:6px;transition:color 0.3s;"></div>'
+    + '<div id="debugScreenshot" style="display:none;position:fixed;top:50px;left:50px;z-index:9999;background:#fff;padding:10px;border:2px solid red;max-width:90%;max-height:80%;overflow:auto;">'
+    + '  <button onclick="document.getElementById(\'debugScreenshot\').style.display=\'none\'">关闭</button>'
+    + '  <img id="debugImg" style="max-width:100%;max-height:70vh;">'
+    + '</div>'
     + '<div class="ghost-map-wrapper">'
     + '  <canvas id="ghostCanvas"></canvas>'
     + '</div>';
@@ -229,16 +234,21 @@ function setGhostType(type) {
 
 /* ===== 加载地图列表 ===== */
 function loadMapList() {
+  console.log('[ghost] loadMapList called, ghostType=' + ghostType);
   try {
     bridge.get_maps(ghostType).then(function(jsonStr) {
+      console.log('[ghost] get_maps result: ' + (jsonStr ? jsonStr.substring(0, 100) : 'null'));
       mapList = JSON.parse(jsonStr);
       renderMapTabs();
       /* 自动选中第一个地图 */
       if (mapList.length > 0 && !currentMapId) {
         selectMap(mapList[0].id);
       }
+    }).catch(function(e) {
+      console.error('[ghost] get_maps error: ' + e);
     });
   } catch (e) {
+    console.error('[ghost] get_maps exception: ' + e);
     mapList = [];
     renderMapTabs();
   }
@@ -367,23 +377,81 @@ function locate() {
 
 /* ===== 截图 ===== */
 function takeScreenshot() {
+  console.log('[takeScreenshot] called, bridge=', typeof bridge);
   try {
+    if (typeof bridge === 'undefined') {
+      console.error('[takeScreenshot] bridge is undefined!');
+      return;
+    }
+    if (typeof bridge.take_screenshot === 'undefined') {
+      console.error('[takeScreenshot] bridge.take_screenshot is undefined!');
+      return;
+    }
+    var hint = document.getElementById('ghostHint');
+    if (hint) {
+      hint.textContent = '⏳ 截图中...';
+      hint.style.color = '';
+    }
     bridge.take_screenshot().then(function(result) {
+      console.log('[takeScreenshot] result:', result);
       if (result && result !== 'null') {
-        var data = JSON.parse(result);
+        var data;
+        if (typeof result === 'string') {
+          data = JSON.parse(result);
+        } else {
+          data = result;
+        }
         if (data) {
+          if (hint) hint.textContent = '✅ 识别成功';
+          if (hint) hint.style.color = '#4caf50';
           applyOcrResult(data);
+          return;
         }
       }
+      if (hint) {
+        hint.textContent = '⚠️ 未识别到坐标，请重试或尝试粘贴';
+        hint.style.color = '#e0504a';
+      }
+    }).catch(function(e) {
+      console.error('[takeScreenshot] error:', e);
+      if (hint) {
+        hint.textContent = '❌ 截图失败: ' + e;
+        hint.style.color = '#e0504a';
+      }
     });
-  } catch (e) {}
+  } catch (e) {
+    console.error('[takeScreenshot] exception:', e);
+  }
+}
+
+/* ===== 调试：截图并显示图片 ===== */
+function debugScreenshot() {
+  console.log('[debugScreenshot] called');
+  bridge.debug_screenshot().then(function(b64) {
+    console.log('[debugScreenshot] got base64, length:', b64 ? b64.length : 'null');
+    if (b64) {
+      var container = document.getElementById('debugScreenshot');
+      var img = document.getElementById('debugImg');
+      if (img && container) {
+        img.src = 'data:image/png;base64,' + b64;
+        container.style.display = 'block';
+      }
+    }
+  }).catch(function(e) {
+    console.error('[debugScreenshot] error:', e);
+  });
 }
 
 /* ===== 粘贴 ===== */
 function pasteImage() {
   try {
     bridge.ocr_from_clipboard().then(function(jsonStr) {
-      var result = JSON.parse(jsonStr);
+      var result;
+      if (typeof jsonStr === 'string') {
+        result = JSON.parse(jsonStr);
+      } else {
+        result = jsonStr;
+      }
       if (result) {
         applyOcrResult(result);
       }
@@ -394,6 +462,12 @@ function pasteImage() {
 /* ===== 应用 OCR 结果 ===== */
 function applyOcrResult(result) {
   if (!result) return;
+
+  /* 提取鬼序号 */
+  if (result.ghost_index != null && result.ghost_index > 0) {
+    lastGhostIndex = result.ghost_index;
+    console.log('[applyOcrResult] ghost_index:', result.ghost_index);
+  }
 
   /* 如果识别到了地图 ID，先切换地图 */
   if (result.map_id) {

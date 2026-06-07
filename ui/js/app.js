@@ -159,8 +159,12 @@ function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
 /* ===== 初始化 ===== */
 function initApp() {
+  console.log('[app] initApp called, isTauri=' + isTauri);
   bridge.get_theme().then(function(theme) {
+    console.log('[app] theme=' + theme);
     setTheme(theme);
+  }).catch(function(e) {
+    console.error('[app] get_theme error: ' + e);
   });
   if (typeof initGhostPage === 'function') {
     initGhostPage();

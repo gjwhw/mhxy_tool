@@ -11,12 +11,14 @@
     "windows": [
       {
         "title": "梦幻工具箱",
-        "width": 420,
+        "width": 600,
         "height": 700,
-        "minWidth": 300,
+        "minWidth": 500,
         "minHeight": 300,
         "decorations": false,
-        "alwaysOnTop": false
+        "alwaysOnTop": false,
+        "devtools": true,
+        "resizable": true
       }
     ]
   },
@@ -29,6 +31,10 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
+    ],
+    "resources": [
+      "../data/maps/*.jpg",
+      "../data/maps.json"
     ]
   }
 }
