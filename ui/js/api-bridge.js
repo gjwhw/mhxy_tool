@@ -3,6 +3,10 @@ function isTauriEnv() {
   return !!(window.__TAURI__);
 }
 
+/* 全局环境标志：app.js / ghost.js 等多处直接引用裸变量 isTauri，
+   这里统一提供，与 isTauriEnv() 保持一致。必须在 app.js 之前加载。 */
+var isTauri = isTauriEnv();
+
 function tauriInvoke(cmd, args) {
   return window.__TAURI__.core.invoke(cmd, args);
 }
@@ -102,6 +106,18 @@ if (isTauriEnv()) {
   tauriListen('hotkey-f8', function(event) {
     if (typeof toggleTimer === 'function') {
       toggleTimer();
+    }
+  });
+
+  /* 全局截图快捷键（反引号 `）：低级键盘钩子按下时会连续触发多次 keydown，
+     这里做 800ms 防抖，避免一次按下触发多次截图。 */
+  var _screenshotLastFire = 0;
+  tauriListen('hotkey-screenshot', function(event) {
+    var now = Date.now();
+    if (now - _screenshotLastFire < 800) return;
+    _screenshotLastFire = now;
+    if (typeof takeScreenshot === 'function') {
+      takeScreenshot();
     }
   });
 }

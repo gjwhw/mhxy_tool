@@ -169,6 +169,9 @@ function initApp() {
   if (typeof initGhostPage === 'function') {
     initGhostPage();
   }
+  if (typeof initFengyaoPage === 'function') {
+    initFengyaoPage();
+  }
 }
 
 if (isTauri) {

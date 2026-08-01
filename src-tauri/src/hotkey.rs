@@ -8,6 +8,8 @@ use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 const VK_F8: u16 = 0x77;
+/// 反引号键 `~（键盘 1 左边、Esc 下方），用于全局截图快捷键。
+const VK_OEM_3: u16 = 0xC0;
 
 struct HookData {
     app: AppHandle,
@@ -83,11 +85,18 @@ unsafe extern "system" fn keyboard_hook_callback(
         let msg = w_param.0 as u32;
         if msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN {
             let kb = &*(l_param.0 as *const KBDLLHOOKSTRUCT);
-            if kb.vk_code as u16 == VK_F8 {
+            let vk = kb.vk_code as u16;
+            if vk == VK_F8 {
                 let state = HOOK_DATA.lock().unwrap();
                 if let Some(ref data) = *state {
                     eprintln!("[Hotkey] F8 按键触发");
                     let _ = data.app.emit("hotkey-f8", ());
+                }
+            } else if vk == VK_OEM_3 {
+                let state = HOOK_DATA.lock().unwrap();
+                if let Some(ref data) = *state {
+                    eprintln!("[Hotkey] ` (截图) 按键触发");
+                    let _ = data.app.emit("hotkey-screenshot", ());
                 }
             }
         }

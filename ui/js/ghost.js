@@ -592,14 +592,34 @@ function drawMap(rangeData) {
   var maxX = mapMaxX;
   var maxY = mapMaxY;
 
-  function toPixelX(cx) { return (cx / maxX) * w; }
+  /* 大唐境外超宽（maxX=638），按 fx 切局部视图，三段范围取自 xlsm chart12/13/14 的 valAx 边界 */
+  var viewMinX = 0;
+  var viewMaxX = maxX;
+  if (currentMapId === 'datang' && rangeData && rangeData.center && rangeData.center.x !== undefined) {
+    var fxView = rangeData.center.x;
+    if (fxView < 250) {
+      viewMinX = 0; viewMaxX = 300;
+    } else if (fxView <= 400) {
+      viewMinX = 200; viewMaxX = 450;
+    } else {
+      viewMinX = 350; viewMaxX = 638;
+    }
+  }
+
+  function toPixelX(cx) { return ((cx - viewMinX) / (viewMaxX - viewMinX)) * w; }
   function toPixelY(cy) { return (1 - cy / maxY) * h; } /* Y轴翻转 */
 
-  /* --- 第1层：地图背景 --- */
-  ctx.drawImage(mapImage, 0, 0, w, h);
+  /* --- 第1层：地图背景（局部视图时只画对应 X 段的源图区域）--- */
+  if (viewMaxX < maxX) {
+    var sx = (viewMinX / maxX) * mapImage.width;
+    var sw = ((viewMaxX - viewMinX) / maxX) * mapImage.width;
+    ctx.drawImage(mapImage, sx, 0, sw, mapImage.height, 0, 0, w, h);
+  } else {
+    ctx.drawImage(mapImage, 0, 0, w, h);
+  }
 
-  /* --- 第2层：半透明网格 --- */
-  drawGrid(ctx, w, h, maxX, maxY, toPixelX, toPixelY);
+  /* --- 第2层：半透明网格（按可视范围画）--- */
+  drawGrid(ctx, w, h, viewMinX, viewMaxX, maxY, toPixelX, toPixelY);
 
   /* 如果没有 rangeData，只绘制背景和网格 */
   if (!rangeData) {
@@ -609,7 +629,6 @@ function drawMap(rangeData) {
 
   /* 解析 rangeData — 兼容两种格式 */
   var search = rangeData.search || {};
-  var recommend = rangeData.recommend || {};
   var center = rangeData.center || {};
 
   var fakeX = center.x !== undefined ? center.x : (rangeData.fake_x !== undefined ? rangeData.fake_x : null);
@@ -618,10 +637,6 @@ function drawMap(rangeData) {
   var searchY1 = search.y1 !== undefined ? search.y1 : (rangeData.search_y1 !== undefined ? rangeData.search_y1 : null);
   var searchX2 = search.x2 !== undefined ? search.x2 : (rangeData.search_x2 !== undefined ? rangeData.search_x2 : null);
   var searchY2 = search.y2 !== undefined ? search.y2 : (rangeData.search_y2 !== undefined ? rangeData.search_y2 : null);
-  var recX1 = recommend.x1 !== undefined ? recommend.x1 : (rangeData.rec_x1 !== undefined ? rangeData.rec_x1 : null);
-  var recY1 = recommend.y1 !== undefined ? recommend.y1 : (rangeData.rec_y1 !== undefined ? rangeData.rec_y1 : null);
-  var recX2 = recommend.x2 !== undefined ? recommend.x2 : (rangeData.rec_x2 !== undefined ? rangeData.rec_x2 : null);
-  var recY2 = recommend.y2 !== undefined ? recommend.y2 : (rangeData.rec_y2 !== undefined ? rangeData.rec_y2 : null);
   var highProbPoints = rangeData.high_prob || [];
 
   /* --- 第3层：搜索范围红框（±50 正方形）--- */
@@ -640,22 +655,6 @@ function drawMap(rangeData) {
     ctx.fillRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
   }
 
-  /* --- 第4层：推荐区域黄色虚线框 + 半透明填充 --- */
-  if (recX1 !== null && recY1 !== null && recX2 !== null && recY2 !== null) {
-    var rx1 = toPixelX(recX1);
-    var ry1 = toPixelY(recY2);
-    var rx2 = toPixelX(recX2);
-    var ry2 = toPixelY(recY1);
-
-    ctx.fillStyle = 'rgba(224, 184, 74, 0.10)';
-    ctx.fillRect(rx1, ry1, rx2 - rx1, ry2 - ry1);
-
-    ctx.strokeStyle = 'rgba(224, 184, 74, 0.6)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
-    ctx.strokeRect(rx1, ry1, rx2 - rx1, ry2 - ry1);
-    ctx.setLineDash([]);
-  }
 
   /* --- 第5层：高概率白点（带发光效果）--- */
   for (var i = 0; i < highProbPoints.length; i++) {
@@ -725,7 +724,7 @@ function drawMap(rangeData) {
 }
 
 /* ===== 绘制网格辅助线 ===== */
-function drawGrid(ctx, w, h, maxX, maxY, toPixelX, toPixelY) {
+function drawGrid(ctx, w, h, minX, maxX, maxY, toPixelX, toPixelY) {
   ctx.strokeStyle = 'rgba(196, 163, 90, 0.06)';
   ctx.lineWidth = 1;
   ctx.setLineDash([]);
@@ -740,9 +739,11 @@ function drawGrid(ctx, w, h, maxX, maxY, toPixelX, toPixelY) {
     ctx.stroke();
   }
 
-  /* 竖线 */
-  var stepX = Math.max(1, Math.round(maxX / 10));
-  for (var cx = 0; cx <= maxX; cx += stepX) {
+  /* 竖线（按可视 X 范围等分，刻度对齐到 10 的整数倍）*/
+  var span = maxX - minX;
+  var stepX = Math.max(1, Math.round(span / 10));
+  var startCX = Math.ceil(minX / stepX) * stepX;
+  for (var cx = startCX; cx <= maxX; cx += stepX) {
     var px = toPixelX(cx);
     ctx.beginPath();
     ctx.moveTo(px, 0);

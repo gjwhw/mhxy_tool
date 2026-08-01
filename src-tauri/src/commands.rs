@@ -1,9 +1,17 @@
 use base64::Engine;
 use serde_json::json;
+use std::collections::HashMap;
 use std::fs;
+use std::path::PathBuf;
+use std::sync::{LazyLock, Mutex};
 use tauri::{AppHandle, Manager};
 
 use crate::{config, ghost, ocr, screenshot, tencent_ocr, baidu_ocr};
+
+/// 地图图片缓存：map_id → 已读取的原始字节。
+/// 避免每次切地图都重新 fs::read + base64 编码（图片已 ~100KB）。
+static MAP_IMAGE_CACHE: LazyLock<Mutex<HashMap<String, Vec<u8>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 #[tauri::command]
 pub fn get_maps(ghost_type: String) -> Result<Vec<ghost::MapEntry>, String> {
@@ -126,6 +134,81 @@ pub fn debug_screenshot() -> Result<String, String> {
     Ok(base64::engine::general_purpose::STANDARD.encode(&buf))
 }
 
+/// 编译时内嵌的地图图片：file_name → 字节。
+/// 使单 exe（免安装版）无需外部 data/ 目录即可显示地图。
+/// maps.json 引用的全部 20 张 jpg 都在此内嵌（总体积约 4MB）。
+fn embedded_map_bytes(file_name: &str) -> Option<&'static [u8]> {
+    Some(match file_name {
+        "aolai.jpg" => include_bytes!("../../data/maps/aolai.jpg"),
+        "baoxiang.jpg" => include_bytes!("../../data/maps/baoxiang.jpg"),
+        "beiju.jpg" => include_bytes!("../../data/maps/beiju.jpg"),
+        "boyue.jpg" => include_bytes!("../../data/maps/boyue.jpg"),
+        "changshou.jpg" => include_bytes!("../../data/maps/changshou.jpg"),
+        "datang.jpg" => include_bytes!("../../data/maps/datang.jpg"),
+        "diyu3.jpg" => include_bytes!("../../data/maps/diyu3.jpg"),
+        "haidi.jpg" => include_bytes!("../../data/maps/haidi.jpg"),
+        "huaguo.jpg" => include_bytes!("../../data/maps/huaguo.jpg"),
+        "jiangnan.jpg" => include_bytes!("../../data/maps/jiangnan.jpg"),
+        "jianye.jpg" => include_bytes!("../../data/maps/jianye.jpg"),
+        "nuwa.jpg" => include_bytes!("../../data/maps/nuwa.jpg"),
+        "nvercun.jpg" => include_bytes!("../../data/maps/nvercun.jpg"),
+        "putuoshan.jpg" => include_bytes!("../../data/maps/putuoshan.jpg"),
+        "qilin.jpg" => include_bytes!("../../data/maps/qilin.jpg"),
+        "tiangong.jpg" => include_bytes!("../../data/maps/tiangong.jpg"),
+        "wanzi.jpg" => include_bytes!("../../data/maps/wanzi.jpg"),
+        "wuzhuangguan.jpg" => include_bytes!("../../data/maps/wuzhuangguan.jpg"),
+        "xiliang.jpg" => include_bytes!("../../data/maps/xiliang.jpg"),
+        "zhuzi.jpg" => include_bytes!("../../data/maps/zhuzi.jpg"),
+        _ => return None,
+    })
+}
+
+/// 尝试多个候选根目录，定位 data/maps/{file} 的实际磁盘路径。
+/// 找不到返回 Err 携带所有搜索过的路径。
+fn locate_map_image(app: &AppHandle, file_name: &str) -> Result<PathBuf, String> {
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|p| p.to_path_buf()));
+
+    let candidates: [Option<PathBuf>; 5] = [
+        // 1. exe 同目录的 data/（便携分发：exe + data 在同一目录）
+        exe_dir.clone(),
+        // 2. Tauri 安装包资源目录（MSI/NSIS 安装后 resource 落地点）
+        app.path().resource_dir().ok(),
+        // 3. 向上 4 级（dev 模式：src-tauri/target/debug/ → 项目根）
+        exe_dir.as_ref().and_then(|_| {
+            std::env::current_exe().ok().and_then(|exe| {
+                exe.parent()
+                    .and_then(|p| p.parent())
+                    .and_then(|p| p.parent())
+                    .and_then(|p| p.parent())
+                    .map(|p| p.to_path_buf())
+            })
+        }),
+        // 4. 当前工作目录
+        std::env::current_dir().ok(),
+        // 5. exe 向上 1 级（target/release/ → target/，兼容部分布局）
+        exe_dir.as_ref().and_then(|p| p.parent().map(|x| x.to_path_buf())),
+    ];
+
+    for base in candidates.iter().flatten() {
+        let p = base.join("data").join("maps").join(file_name);
+        if p.exists() {
+            return Ok(p);
+        }
+    }
+
+    let searched: Vec<String> = candidates
+        .iter()
+        .filter_map(|c| c.as_ref().map(|p| p.join("data/maps").display().to_string()))
+        .collect();
+    Err(format!(
+        "找不到地图图片: {}, 搜索路径: {}",
+        file_name,
+        searched.join("; ")
+    ))
+}
+
 #[tauri::command]
 pub fn get_map_image(app: AppHandle, map_id: String) -> Result<String, String> {
     let maps = ghost::load_maps();
@@ -135,42 +218,29 @@ pub fn get_map_image(app: AppHandle, map_id: String) -> Result<String, String> {
         .find(|m| m.id == map_id)
         .ok_or_else(|| format!("未找到地图: {}", map_id))?;
 
-    // 尝试多个路径定位 data/maps/ 目录
-    let candidates = [
-        // 1. exe 同目录（发布版：exe 和 data/ 在一起）
-        std::env::current_exe().ok().and_then(|exe| exe.parent().map(|p| p.to_path_buf())),
-        // 2. 向上 3 级（dev 模式：src-tauri/target/debug/ → 项目根）
-        std::env::current_exe().ok().and_then(|exe| {
-            exe.parent()
-                .and_then(|p| p.parent())
-                .and_then(|p| p.parent())
-                .and_then(|p| p.parent())
-                .map(|p| p.to_path_buf())
-        }),
-        // 3. 当前工作目录
-        std::env::current_dir().ok(),
-        // 4. Tauri 资源目录
-        app.path().resource_dir().ok(),
-    ];
-
-    let mut img_path = None;
-    for base in candidates.iter().flatten() {
-        let p = base.join("data").join("maps").join(&entry.file);
-        if p.exists() {
-            img_path = Some(p);
-            break;
+    // 命中缓存：直接 base64 返回（避免重复读盘 + 编码）
+    let bytes = {
+        let cache = MAP_IMAGE_CACHE.lock().expect("MAP_IMAGE_CACHE poisoned");
+        if let Some(b) = cache.get(&map_id) {
+            b.clone()
+        } else {
+            drop(cache);
+            // 优先用编译时内嵌的字节（免安装版无需外部 data/ 目录）；
+            // 内嵌未命中时回退到磁盘查找（兼容旧式 data/ 分发）。
+            let b = if let Some(embedded) = embedded_map_bytes(&entry.file) {
+                embedded.to_vec()
+            } else {
+                let img_path = locate_map_image(&app, &entry.file)?;
+                fs::read(&img_path)
+                    .map_err(|e| format!("读取地图图片失败: {}: {}", img_path.display(), e))?
+            };
+            let mut cache = MAP_IMAGE_CACHE.lock().expect("MAP_IMAGE_CACHE poisoned");
+            cache.insert(map_id.clone(), b.clone());
+            b
         }
-    }
+    };
 
-    let img_path = img_path.ok_or_else(|| {
-        let searched: Vec<String> = candidates.iter()
-            .filter_map(|c| c.as_ref().map(|p| p.join("data/maps").display().to_string()))
-            .collect();
-        format!("找不到地图图片: {}, 搜索路径: {}", entry.file, searched.join("; "))
-    })?;
-    let bytes = fs::read(&img_path).map_err(|e| format!("读取地图图片失败: {}: {}", img_path.display(), e))?;
-
-    // 根据扩展名判断 MIME
+    // 优化后全是真 JPEG；保留扩展名判断仅为向后兼容偶发 .png 资源。
     let mime = if entry.file.ends_with(".png") {
         "image/png"
     } else {

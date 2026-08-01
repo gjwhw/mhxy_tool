@@ -32,9 +32,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": [
-      "../data/maps/*.jpg",
-      "../data/maps.json"
-    ]
+    "resources": {
+      "../data/maps": "data/maps",
+      "../data/maps.json": "data/maps.json"
+    }
   }
 }
