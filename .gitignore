@@ -3,7 +3,10 @@ src-tauri/target/
 
 # === 打包输出 ===
 dist/
+dist.zip
 build/
+*.msi
+*.exe~
 
 # === IDE / 编辑器 ===
 .vscode/
@@ -19,9 +22,17 @@ build/
 !src-tauri/icons/*.png
 .playwright-mcp/
 
-# === 用户配置（运行时生成）===
+# === 用户配置（运行时生成，含 OCR 密钥，勿提交）===
 config.json
 theme.json
+
+# === 内部文档 / AI 辅助资料（不随开源分发）===
+CLAUDE.md
+**/CLAUDE.md
+plan.md
+docs/
+tests/
+scripts/
 
 # === Python（项目已迁移到 Rust，忽略残留）===
 __pycache__/

@@ -8,12 +8,10 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::io::Cursor;
 
+use crate::config;
 use crate::ocr::OcrResult;
 
 type HmacSha256 = Hmac<Sha256>;
-
-const SECRET_ID: &str = "***REMOVED***";
-const SECRET_KEY: &str = "***REMOVED***";
 
 #[derive(Debug, Deserialize)]
 struct TencentResponse {
@@ -68,8 +66,13 @@ fn tc3_sign(secret_key: &str, date: &str, service: &str, string_to_sign: &str) -
     format!("{:x}", sig_result)
 }
 
-/// 生成 TC3 签名
-fn make_signature(timestamp: i64, payload: &str) -> (String, String, String) {
+/// 生成 TC3 签名。secret_id / secret_key 由调用方从配置传入。
+fn make_signature(
+    secret_id: &str,
+    secret_key: &str,
+    timestamp: i64,
+    payload: &str,
+) -> (String, String, String) {
     let date = timestamp_to_date(timestamp);
 
     // 1. 拼接规范请求串 (CanonicalRequest)
@@ -106,11 +109,11 @@ fn make_signature(timestamp: i64, payload: &str) -> (String, String, String) {
     log_to_file(&format!("[TencentOCR] string_to_sign:\n{}", string_to_sign));
 
     // 3. 计算签名
-    let signature = tc3_sign(SECRET_KEY, &date, "ocr", &string_to_sign);
+    let signature = tc3_sign(secret_key, &date, "ocr", &string_to_sign);
 
     let authorization = format!(
         "TC3-HMAC-SHA256 Credential={}/{}/ocr/tc3_request, SignedHeaders={}, Signature={}",
-        SECRET_ID, date, signed_headers, signature
+        secret_id, date, signed_headers, signature
     );
 
     (authorization, date, signature)
@@ -143,9 +146,17 @@ fn log_to_file(msg: &str) {
     }
 }
 
-/// 调用腾讯云高精度 OCR
+/// 调用腾讯云高精度 OCR。
+/// 密钥从 config.json 读取；任一为空（未配置）则返回 None，上游会按降级链处理。
 pub fn ocr_image_tencent(img: &DynamicImage) -> Option<OcrResult> {
     log_to_file("[TencentOCR] 开始识别...");
+
+    // 从配置读取密钥
+    let (_, _, secret_id, secret_key) = config::get_ocr_keys();
+    if secret_id.is_empty() || secret_key.is_empty() {
+        log_to_file("[TencentOCR] 未配置腾讯云密钥，跳过");
+        return None;
+    }
 
     // 转换图片为 PNG bytes
     let mut buf = Vec::new();
@@ -168,7 +179,7 @@ pub fn ocr_image_tencent(img: &DynamicImage) -> Option<OcrResult> {
     log_to_file(&format!("[TencentOCR] Payload长度: {}", payload.len()));
 
     // 生成签名
-    let (authorization, date, signature) = make_signature(timestamp, &payload);
+    let (authorization, date, signature) = make_signature(&secret_id, &secret_key, timestamp, &payload);
 
     log_to_file(&format!("[TencentOCR] timestamp: {}, date: {}", timestamp, date));
     log_to_file(&format!("[TencentOCR] signature: {}", signature));

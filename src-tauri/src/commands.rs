@@ -1,4 +1,5 @@
 use base64::Engine;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::HashMap;
 use std::fs;
@@ -7,6 +8,15 @@ use std::sync::{LazyLock, Mutex};
 use tauri::{AppHandle, Manager};
 
 use crate::{config, ghost, ocr, screenshot, tencent_ocr, baidu_ocr};
+
+/// OCR 密钥配置：前端「设置」页读写这 4 个字段。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OcrConfig {
+    pub baidu_api_key: String,
+    pub baidu_secret_key: String,
+    pub tencent_secret_id: String,
+    pub tencent_secret_key: String,
+}
 
 /// 地图图片缓存：map_id → 已读取的原始字节。
 /// 避免每次切地图都重新 fs::read + base64 编码（图片已 ~100KB）。
@@ -71,7 +81,15 @@ pub async fn take_screenshot() -> Result<serde_json::Value, String> {
             img = img.crop_imm(panel_left, 0, img.width() - panel_left, img.height());
         }
 
-        // OCR引擎优先级：百度OCR → 腾讯云OCR → 本地WinRT OCR
+        // 未配置任何云 OCR 密钥时，直接报错提示去设置页填写，
+        // 不再静默回退本地 WinRT OCR（开源版默认无密钥，需用户显式配置）。
+        if !config::has_any_cloud_ocr() {
+            return Ok(json!({
+                "error": "未配置 OCR 密钥，请在「设置」页填写百度云或腾讯云 OCR 密钥"
+            }));
+        }
+
+        // OCR引擎优先级：百度OCR → 腾讯云OCR
         // 每个 OCR 引擎内部会校验抓鬼关键词，非抓鬼文字直接返回 null
         let ocr_result = {
             // 1. 尝试百度OCR
@@ -88,9 +106,7 @@ pub async fn take_screenshot() -> Result<serde_json::Value, String> {
                         result.x, result.y, result.map_id, result.ghost_index);
                     Some(result)
                 } else {
-                    // 3. 尝试本地WinRT OCR
-                    eprintln!("[OCR] 腾讯云OCR失败，尝试本地WinRT OCR...");
-                    ocr::ocr_image_full(&img)
+                    None
                 }
             }
         };
@@ -305,4 +321,34 @@ pub fn minimize_to_tray(app: AppHandle) -> Result<(), String> {
 pub fn crop_and_ocr(x1: i32, y1: i32, x2: i32, y2: i32) -> Result<Option<ocr::OcrResult>, String> {
     let img = screenshot::capture_region(x1, y1, x2, y2).ok_or("区域截图失败")?;
     Ok(ocr::ocr_image_full(&img))
+}
+
+/// 读取 OCR 密钥配置（明文返回，本地 config 无加密需求）。
+#[tauri::command]
+pub fn get_ocr_config() -> Result<OcrConfig, String> {
+    let c = config::load_config();
+    Ok(OcrConfig {
+        baidu_api_key: c.baidu_api_key,
+        baidu_secret_key: c.baidu_secret_key,
+        tencent_secret_id: c.tencent_secret_id,
+        tencent_secret_key: c.tencent_secret_key,
+    })
+}
+
+/// 保存 OCR 密钥配置：读现有 config → 覆盖 4 字段 → 落盘。
+/// 百度 token 缓存会在下次请求时按 api_key 校验失效，无需额外清理。
+#[tauri::command]
+pub fn set_ocr_config(
+    baidu_api_key: String,
+    baidu_secret_key: String,
+    tencent_secret_id: String,
+    tencent_secret_key: String,
+) -> Result<(), String> {
+    let mut cfg = config::load_config();
+    cfg.baidu_api_key = baidu_api_key;
+    cfg.baidu_secret_key = baidu_secret_key;
+    cfg.tencent_secret_id = tencent_secret_id;
+    cfg.tencent_secret_key = tencent_secret_key;
+    config::save_config(&cfg);
+    Ok(())
 }

@@ -7,13 +7,13 @@ use serde::Deserialize;
 use std::io::Cursor;
 use std::sync::Mutex;
 
+use crate::config;
 use crate::ocr::OcrResult;
 
-const API_KEY: &str = "***REMOVED***";
-const SECRET_KEY: &str = "***REMOVED***";
-
-/// 缓存的 access_token 和过期时间
+/// 缓存的 access_token 和过期时间。
+/// api_key 一并存入：换密钥后命中校验失败会重新获取，避免用到旧 token。
 struct TokenCache {
+    api_key: String,
     token: Option<String>,
     expires_at: std::time::Instant,
 }
@@ -55,15 +55,18 @@ fn truncate_str(s: &str, max_chars: usize) -> String {
     }
 }
 
-/// 获取百度 access_token（带缓存）
-fn get_access_token() -> Option<String> {
-    // 先检查缓存
+/// 获取百度 access_token（带缓存）。
+/// api_key / secret_key 由调用方从配置传入。
+fn get_access_token(api_key: &str, secret_key: &str) -> Option<String> {
+    // 先检查缓存（同时校验 api_key 一致，避免换密钥后用旧 token）
     {
         let cache = TOKEN_CACHE.lock().ok()?;
         if let Some(ref c) = *cache {
-            if let Some(ref token) = c.token {
-                if std::time::Instant::now() < c.expires_at {
-                    return Some(token.clone());
+            if c.api_key == api_key {
+                if let Some(ref token) = c.token {
+                    if std::time::Instant::now() < c.expires_at {
+                        return Some(token.clone());
+                    }
                 }
             }
         }
@@ -74,7 +77,7 @@ fn get_access_token() -> Option<String> {
 
     let url = format!(
         "https://aip.baidubce.com/oauth/2.0/token?grant_type=client_credentials&client_id={}&client_secret={}",
-        API_KEY, SECRET_KEY
+        api_key, secret_key
     );
 
     let client = reqwest::blocking::Client::new();
@@ -105,6 +108,7 @@ fn get_access_token() -> Option<String> {
 
     // 缓存（提前5分钟过期）
     let cache = TokenCache {
+        api_key: api_key.to_string(),
         token: Some(token.clone()),
         expires_at: std::time::Instant::now() + std::time::Duration::from_secs(expires_in - 300),
     };
@@ -158,12 +162,20 @@ fn call_baidu_ocr(image_b64: &str, token: &str) -> Option<Vec<String>> {
     Some(texts)
 }
 
-/// 使用百度OCR识别图片，提取坐标、地图名、鬼序号
+/// 使用百度OCR识别图片，提取坐标、地图名、鬼序号。
+/// 密钥从 config.json 读取；任一为空（未配置）则返回 None，上游会按降级链处理。
 pub fn ocr_image_baidu(img: &DynamicImage) -> Option<OcrResult> {
     log("[BaiduOCR] 开始识别...");
 
+    // 从配置读取密钥
+    let (api_key, secret_key, _, _) = config::get_ocr_keys();
+    if api_key.is_empty() || secret_key.is_empty() {
+        log("[BaiduOCR] 未配置百度云密钥，跳过");
+        return None;
+    }
+
     // 获取 token
-    let token = get_access_token()?;
+    let token = get_access_token(&api_key, &secret_key)?;
 
     // 转换图片为 PNG bytes 再 base64
     let mut buf = Vec::new();

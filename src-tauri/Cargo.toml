@@ -2,7 +2,7 @@
 name = "mhxy-toolbox"
 version = "0.1.0"
 description = "梦幻西游工具箱 - 抓鬼定位 + 打坐计时"
-authors = ["you"]
+authors = ["H3glove"]
 edition = "2021"
 
 [lib]

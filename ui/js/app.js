@@ -38,6 +38,11 @@ function switchPage(pageId) {
       pages[i].classList.remove('active');
     }
   }
+
+  /* 切到设置页时初始化/刷新密钥表单 */
+  if (pageId === 'account' && typeof initSettingsPage === 'function') {
+    initSettingsPage();
+  }
 }
 
 /* ===== 打坐计时器 ===== */

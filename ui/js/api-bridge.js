@@ -98,6 +98,24 @@ var bridge = {
       return tauriInvoke('minimize_to_tray');
     }
     return pywebview.api.minimize_to_tray();
+  },
+  get_ocr_config: function() {
+    if (isTauriEnv()) {
+      return tauriInvoke('get_ocr_config')
+        .then(function(obj) { return JSON.stringify(obj); });
+    }
+    return pywebview.api.get_ocr_config();
+  },
+  set_ocr_config: function(baiduApiKey, baiduSecretKey, tencentSecretId, tencentSecretKey) {
+    if (isTauriEnv()) {
+      return tauriInvoke('set_ocr_config', {
+        baiduApiKey: baiduApiKey,
+        baiduSecretKey: baiduSecretKey,
+        tencentSecretId: tencentSecretId,
+        tencentSecretKey: tencentSecretKey
+      });
+    }
+    return pywebview.api.set_ocr_config(baiduApiKey, baiduSecretKey, tencentSecretId, tencentSecretKey);
   }
 };
 
