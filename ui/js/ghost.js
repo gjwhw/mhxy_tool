@@ -10,6 +10,7 @@ var mapMaxY = 0;               /* 地图最大 Y 坐标 */
 var lastRangeData = null;      /* 上次 calculate_range 返回的数据 */
 var ghostInited = false;       /* 是否已初始化 */
 var lastGhostIndex = null;    /* 最近一次OCR识别的鬼序号 */
+var datangView = null;         /* 大唐境外局部视图段：'left'|'mid'|'right'|null（null=非大唐/整图） */
 
 /* ===== 初始化 ===== */
 function initGhostPage() {
@@ -67,6 +68,12 @@ function ghostHtml() {
     + '  <button class="ghost-action-btn secondary" onclick="debugScreenshot()">调试</button>'
     + '</div>'
     + '<div id="ghostHint" style="text-align:center;padding:4px 0;min-height:32px;display:flex;align-items:center;justify-content:center;gap:6px;transition:color 0.3s;"></div>'
+    + '<div id="datangSegBtns" style="display:none;justify-content:center;gap:0;padding:2px 0;border-bottom:1px solid var(--border);flex-shrink:0;">'
+    + '  <span style="font-size:11px;color:var(--text-dim);margin-right:8px;align-self:center;">大唐境外</span>'
+    + '  <button class="datang-seg-btn" data-seg="left" onclick="switchDatangSeg(\'left\')">西（0-300）</button>'
+    + '  <button class="datang-seg-btn" data-seg="mid" onclick="switchDatangSeg(\'mid\')">中（200-450）</button>'
+    + '  <button class="datang-seg-btn" data-seg="right" onclick="switchDatangSeg(\'right\')">东（350-638）</button>'
+    + '</div>'
     + '<div id="debugScreenshot" style="display:none;position:fixed;top:50px;left:50px;z-index:9999;background:#fff;padding:10px;border:2px solid red;max-width:90%;max-height:80%;overflow:auto;">'
     + '  <button onclick="document.getElementById(\'debugScreenshot\').style.display=\'none\'">关闭</button>'
     + '  <img id="debugImg" style="max-width:100%;max-height:70vh;">'
@@ -208,6 +215,28 @@ function ghostStyles() {
     + '  box-shadow: var(--shadow);'
     + '  cursor: crosshair;'
     + '  display: block;'
+    + '}'
+
+    + '.datang-seg-btn {'
+    + '  padding: 3px 10px;'
+    + '  font-size: 11px;'
+    + '  background: var(--btn-bg);'
+    + '  color: var(--text-dim);'
+    + '  border: 1px solid var(--btn-border);'
+    + '  cursor: pointer;'
+    + '  transition: all 0.2s;'
+    + '}'
+    + '.datang-seg-btn + .datang-seg-btn {'
+    + '  border-left: none;'
+    + '}'
+    + '.datang-seg-btn:hover {'
+    + '  color: var(--gold);'
+    + '  background: var(--bg-hover);'
+    + '}'
+    + '.datang-seg-btn.active {'
+    + '  color: var(--gold-bright);'
+    + '  background: var(--bg-active);'
+    + '  border-color: var(--gold-dim);'
     + '}';
 }
 
@@ -279,6 +308,9 @@ function selectMap(mapId) {
   currentMapId = mapId;
   lastRangeData = null;
 
+  /* 大唐境外超宽图默认看左段，其他地图整图显示 */
+  datangView = (mapId === 'datang') ? 'left' : null;
+
   /* 更新下拉框选中 */
   var selectEl = document.getElementById('ghostMapSelect');
   if (selectEl) selectEl.value = mapId;
@@ -292,7 +324,34 @@ function selectMap(mapId) {
     }
   }
 
+  updateDatangSegButtons();
   loadMapImage();
+}
+
+/* ===== 大唐境外三段切换按钮 ===== */
+function updateDatangSegButtons() {
+  var container = document.getElementById('datangSegBtns');
+  if (!container) return;
+  if (currentMapId === 'datang') {
+    container.style.display = 'flex';
+    ['left', 'mid', 'right'].forEach(function(seg) {
+      var btn = container.querySelector('[data-seg="' + seg + '"]');
+      if (btn) {
+        if (seg === datangView) btn.classList.add('active');
+        else btn.classList.remove('active');
+      }
+    });
+  } else {
+    container.style.display = 'none';
+  }
+}
+
+/* 切换大唐境外段视图 */
+function switchDatangSeg(seg) {
+  if (seg !== 'left' && seg !== 'mid' && seg !== 'right') return;
+  datangView = seg;
+  updateDatangSegButtons();
+  drawMap(lastRangeData);
 }
 
 /* ===== 加载地图图片 ===== */
@@ -350,6 +409,15 @@ function locate() {
     bridge.calculate_range(currentMapId, x, y, ghostType).then(function(jsonStr) {
       var data = JSON.parse(jsonStr);
       lastRangeData = data;
+      /* 大唐境外：根据假坐标自动跳到所在段（用户手动选段后定位也会跳，确保结果可见）*/
+      if (currentMapId === 'datang' && data.center && data.center.x !== undefined) {
+        var fxView = data.center.x;
+        var newSeg = fxView < 250 ? 'left' : (fxView <= 400 ? 'mid' : 'right');
+        if (newSeg !== datangView) {
+          datangView = newSeg;
+          updateDatangSegButtons();
+        }
+      }
       drawMap(data);
       /* 更新提示 */
       var hint = document.getElementById('ghostHint');
@@ -569,42 +637,53 @@ function drawMap(rangeData) {
     return;
   }
 
-  /* 计算画布尺寸：保持地图宽高比，适配容器 */
+  /* 坐标映射 */
+  var maxX = mapMaxX;
+  var maxY = mapMaxY;
+
+  /* 大唐境外超宽（maxX=638），切三段局部视图（范围取自 xlsm chart12/13/14 的 valAx 边界）。
+   * 段由 datangView 决定（用户点按钮切换，或 locate 时按坐标自动跳段）。
+   * 必须在画布尺寸计算之前确定，因为画布宽高比要按局部段算（否则整张超宽图被压扁）。*/
+  var viewMinX = 0;
+  var viewMaxX = maxX;
+  if (currentMapId === 'datang' && datangView) {
+    if (datangView === 'left') {
+      viewMinX = 0; viewMaxX = 300;
+    } else if (datangView === 'mid') {
+      viewMinX = 200; viewMaxX = 450;
+    } else if (datangView === 'right') {
+      viewMinX = 350; viewMaxX = 638;
+    }
+  }
+
+  /* 计算画布尺寸：适配容器。
+   * 普通地图用整张图片的像素宽高比（贴合源图，不变形）；
+   * 大唐境外局部视图时，用"源图中该 X 段对应的像素区域"的宽高比，
+   * 否则超宽图的一小段会被按整图比例压成扁的。*/
   var maxW = wrapper.clientWidth - 24;
   var maxH = wrapper.clientHeight - 24;
-  var imgRatio = mapImage.width / mapImage.height;
+  var ratio;
+  if (viewMaxX < maxX) {
+    /* 局部视图：源图对应区域的像素宽 / 源图全高 */
+    var segPixW = ((viewMaxX - viewMinX) / maxX) * mapImage.width;
+    ratio = segPixW / mapImage.height;
+  } else {
+    ratio = mapImage.width / mapImage.height;
+  }
   var w, h;
 
-  if (maxW / maxH > imgRatio) {
+  if (maxW / maxH > ratio) {
     h = maxH;
-    w = Math.round(h * imgRatio);
+    w = Math.round(h * ratio);
   } else {
     w = maxW;
-    h = Math.round(w / imgRatio);
+    h = Math.round(w / ratio);
   }
 
   w = Math.max(w, 100);
   h = Math.max(h, 60);
   canvas.width = w;
   canvas.height = h;
-
-  /* 坐标映射 */
-  var maxX = mapMaxX;
-  var maxY = mapMaxY;
-
-  /* 大唐境外超宽（maxX=638），按 fx 切局部视图，三段范围取自 xlsm chart12/13/14 的 valAx 边界 */
-  var viewMinX = 0;
-  var viewMaxX = maxX;
-  if (currentMapId === 'datang' && rangeData && rangeData.center && rangeData.center.x !== undefined) {
-    var fxView = rangeData.center.x;
-    if (fxView < 250) {
-      viewMinX = 0; viewMaxX = 300;
-    } else if (fxView <= 400) {
-      viewMinX = 200; viewMaxX = 450;
-    } else {
-      viewMinX = 350; viewMaxX = 638;
-    }
-  }
 
   function toPixelX(cx) { return ((cx - viewMinX) / (viewMaxX - viewMinX)) * w; }
   function toPixelY(cy) { return (1 - cy / maxY) * h; } /* Y轴翻转 */
