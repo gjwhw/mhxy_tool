@@ -659,11 +659,13 @@ function drawMap(rangeData) {
   /* 计算画布尺寸：适配容器。
    * 普通地图用整张图片的像素宽高比（贴合源图，不变形）；
    * 大唐境外局部视图时，用"源图中该 X 段对应的像素区域"的宽高比，
-   * 否则超宽图的一小段会被按整图比例压成扁的。*/
+   * 否则超宽图的一小段会被按整图比例压成扁的。
+   * 注意：用独立标志 isSegView 判断，不能用 viewMaxX<maxX——东段 viewMaxX=638=maxX 会误判。*/
+  var isSegView = (currentMapId === 'datang' && datangView);
   var maxW = wrapper.clientWidth - 24;
   var maxH = wrapper.clientHeight - 24;
   var ratio;
-  if (viewMaxX < maxX) {
+  if (isSegView) {
     /* 局部视图：源图对应区域的像素宽 / 源图全高 */
     var segPixW = ((viewMaxX - viewMinX) / maxX) * mapImage.width;
     ratio = segPixW / mapImage.height;
@@ -689,7 +691,7 @@ function drawMap(rangeData) {
   function toPixelY(cy) { return (1 - cy / maxY) * h; } /* Y轴翻转 */
 
   /* --- 第1层：地图背景（局部视图时只画对应 X 段的源图区域）--- */
-  if (viewMaxX < maxX) {
+  if (isSegView) {
     var sx = (viewMinX / maxX) * mapImage.width;
     var sw = ((viewMaxX - viewMinX) / maxX) * mapImage.width;
     ctx.drawImage(mapImage, sx, 0, sw, mapImage.height, 0, 0, w, h);
